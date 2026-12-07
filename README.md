@@ -3,37 +3,37 @@
 **Prove what you can actually do.**  
 Learn. Demonstrate. Get Verified.
 
-Skillified is a skills-first learning and assessment platform. The first version includes a public marketing site, learner workspace, practice assessments, admin workspace and a credential verification interface.
+## Firebase project
+This build connects to Firebase project **skillified-b5a07**.
 
-## Initial skill categories
-- Digital Marketing
-- Graphic Design
-- MS Excel
-- Coding / Programming
-- AI Tools & Productivity
-- Video Editing
+### Firebase console setup (required)
+1. Open Firebase Console → Authentication → Sign-in method.
+2. Enable **Email/Password**.
+3. Open Firestore Database and create a database (production mode; choose a region appropriate for your users).
+4. Publish the repository's `firestore.rules` in Firestore → Rules.
+5. In Authentication → Settings → Authorized domains, add your deployed domain (and localhost for local testing).
+6. Create the first administrator using Firebase Admin SDK in a trusted server environment. Set the custom claim `admin: true` for that user's UID, then sign out/in again. Never grant admin access from browser code or a client-editable Firestore field.
 
-## Run locally
-This is a static front-end prototype. Open `index.html` in a browser or serve the folder with any static web server.
+Example Admin SDK operation (run only in a trusted server or Cloud Shell with Admin SDK credentials):
+```js
+await getAuth().setCustomUserClaims("FIREBASE_USER_UID", { admin: true });
+```
 
-## Demo access
-- Learner: `learner@skillified.demo` with any password of at least 6 characters
-- Admin: `admin@skillified.demo` with any password of at least 6 characters
+## Implemented Firebase integration
+- Email/password learner registration and login
+- Password reset helper (wired into the login form)
+- Administrator sign-in checks the verified `admin` custom claim
+- Learner profile stored in `users/{uid}`
+- Enrolments stored in `users/{uid}/enrollments/{skillId}`
+- Practice attempts stored in `users/{uid}/assessmentAttempts`
+- Firestore rules restrict learner data to its owner and admin-claim users
 
-Demo sign-in and learner progress are stored in browser localStorage. This is **not production authentication** and must not be used for real accounts or sensitive data.
+## Important scope and limitations
+- Practice checks are still sample questions and do **not** issue verified credentials.
+- Admin management tables still contain illustrative sample rows; full admin CRUD, question authoring, practical review workflows and credential issuance are not yet implemented.
+- No payment processing, email verification, file uploads or production credential registry is included.
+- Do not deploy publicly until you publish and test Firestore rules, enable Authentication, configure the first admin custom claim and test with separate learner/admin accounts.
+- Firebase web config is client-side configuration, not an Admin SDK secret. Never commit service-account JSON or private keys.
 
-## Current implementation
-- Responsive public landing page and skill catalogue
-- Learner login and registration flows (local prototype)
-- Learner dashboard, learning paths, practice assessments, profile and credential area
-- Admin login and management views for learners, skills, assessments, question bank, practical reviews, credentials, reports and settings
-- Public credential lookup interface
-- Search/filter interaction in admin tables
-
-## Production work still required
-Before public launch, connect a secure backend (for example Firebase Authentication and Firestore or an equivalent service), enforce role-based access on the server, implement password reset and email verification, persist records securely, add admin audit logging, build assessment randomisation and integrity controls, implement practical rubric review and credential issuance/revocation, and configure privacy/terms and backups.
-
-AI-generated assessment questions must be reviewed by qualified subject experts. Similarity checks can support review but should not be represented as foolproof cheating detection. Only use learning materials and video content with appropriate rights and permissions.
-
-## Development status
-Initial UI and front-end prototype. No real authentication, payments, email delivery, database, or production credential registry is connected yet.
+## Local run
+Serve this folder with a local web server (for example VS Code Live Server). ES modules and Firebase authentication do not work reliably when opening `index.html` directly as a `file://` URL.

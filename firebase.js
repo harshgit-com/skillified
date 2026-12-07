@@ -1,0 +1,92 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, updateProfile, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, collection, addDoc, serverTimestamp, query, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDnaxuMX9y-4KPHsZpt6qm-qYVUhQIpVmQ",
+  authDomain: "skillified-b5a07.firebaseapp.com",
+  projectId: "skillified-b5a07",
+  storageBucket: "skillified-b5a07.firebasestorage.app",
+  messagingSenderId: "831868200932",
+  appId: "1:831868200932:web:94ea453d4cdb2194fb09f1"
+};
+
+const app = initializeApp(firebaseConfig);
+export const auth = getAuth(app);
+export const db = getFirestore(app);
+
+function friendlyError(error) {
+  const messages = {
+    "auth/email-already-in-use": "An account already exists with this email. Please log in.",
+    "auth/invalid-email": "Please enter a valid email address.",
+    "auth/weak-password": "Choose a stronger password (at least 6 characters).",
+    "auth/invalid-credential": "Email or password is incorrect.",
+    "auth/user-not-found": "No account was found for this email.",
+    "auth/wrong-password": "Email or password is incorrect.",
+    "auth/too-many-requests": "Too many attempts. Please wait and try again.",
+    "auth/operation-not-allowed": "Email/password sign-in is not enabled in Firebase Authentication."
+  };
+  const message = messages[error.code] || error.message || "Something went wrong.";
+  return new Error(message);
+}
+
+export async function registerLearner({name,email,password,goal}) {
+  try {
+    const credential = await createUserWithEmailAndPassword(auth,email,password);
+    await updateProfile(credential.user,{displayName:name});
+    await setDoc(doc(db,"users",credential.user.uid),{
+      uid:credential.user.uid,name,email,goal,role:"learner",visibility:"Private",
+      createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+    });
+    return credential.user;
+  } catch(error) { throw friendlyError(error); }
+}
+
+export async function signInLearner(email,password) {
+  try {
+    const credential=await signInWithEmailAndPassword(auth,email,password);
+    const token=await credential.user.getIdTokenResult(true);
+    if(token.claims.admin===true){await signOut(auth);throw new Error("This account is an administrator. Use Administrator access.");}
+    return credential.user;
+  } catch(error) { throw friendlyError(error); }
+}
+
+export async function signInAdmin(email,password) {
+  try {
+    const credential=await signInWithEmailAndPassword(auth,email,password);
+    const token=await credential.user.getIdTokenResult(true);
+    if(token.claims.admin!==true){await signOut(auth);throw new Error("This account does not have administrator permission. Ask the project owner to grant the admin custom claim.");}
+    return credential.user;
+  } catch(error) { throw friendlyError(error); }
+}
+
+export async function signOutUser(){return signOut(auth);}
+export async function sendPasswordReset(email){try{return await sendPasswordResetEmail(auth,email)}catch(error){throw friendlyError(error)}}
+export function subscribeToAuth(callback){return onAuthStateChanged(auth,callback);}
+
+export async function saveLearnerProfile(uid,data) {
+  await setDoc(doc(db,"users",uid),{...data,uid,role:"learner",updatedAt:serverTimestamp()},{merge:true});
+}
+export async function updateLearnerProfile(uid,data) {
+  await setDoc(doc(db,"users",uid),{...data,updatedAt:serverTimestamp()},{merge:true});
+}
+export async function saveEnrollment(uid,skillId) {
+  await setDoc(doc(db,"users",uid,"enrollments",skillId),{skillId,status:"active",enrolledAt:serverTimestamp()},{merge:true});
+}
+export async function saveAssessmentAttempt(uid,attempt) {
+  await addDoc(collection(db,"users",uid,"assessmentAttempts"),{...attempt,createdAt:serverTimestamp()});
+}
+export async function loadLearnerData(uid) {
+  const profileSnap=await getDoc(doc(db,"users",uid));
+  const profile=profileSnap.exists()?profileSnap.data():{};
+  const [enrollSnap,resultSnap]=await Promise.all([
+    getDocs(collection(db,"users",uid,"enrollments")),
+    getDocs(query(collection(db,"users",uid,"assessmentAttempts"),orderBy("createdAt","desc")))
+  ]);
+  return {
+    ...profile,
+    enrolled:enrollSnap.docs.map(d=>d.id),
+    results:resultSnap.docs.map(d=>d.data()),
+    credentials:[]
+  };
+}
