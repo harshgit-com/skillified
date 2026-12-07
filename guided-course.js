@@ -8,6 +8,10 @@ const COURSES={
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const embed=(id,t)=>"https://www.youtube.com/embed/"+id+"?start="+t+"&rel=0&enablejsapi=1";
 const watch=(id,t)=>"https://www.youtube.com/watch?v="+id+"&t="+t+"s";
+function renderNotes(data,title){
+ const list=items=>Array.isArray(items)?items.map(x=>"<li>"+esc(typeof x==="string"?x:x?.title?x.title+": "+(x.explanation||""):JSON.stringify(x))+"</li>").join(""):"";
+ return '<div class="study-notes coding-session-notes"><div class="study-note-head"><span>SKILLIFIED · REVISION NOTES</span><button class="btn btn-outline btn-sm guided-pdf" type="button">Create session PDF</button></div><h3>'+esc(data.title||title+" — Revision Notes")+'</h3><h4>Learning objectives</h4><ul>'+list(data.learningObjectives)+'</ul><h4>Key concepts</h4><ul>'+list(data.keyConcepts)+'</ul><h4>Worked example</h4><p>'+esc(data.workedExample||"")+'</p><h4>Step-by-step guide</h4><ol>'+list(data.stepByStep)+'</ol><h4>Common mistakes</h4><ul>'+list(data.commonMistakes)+'</ul><h4>Practice task</h4><p>'+esc(data.practiceTask||"")+'</p><h4>Quick recap</h4><ul>'+list(data.recap)+'</ul></div>';
+}
 function quizMarkup(data,title,total){
  const qs=Array.isArray(data?.questions)?data.questions:[];
  if(!qs.length)return '<p class="error-text">No questions were returned. Please try again.</p>';
@@ -17,13 +21,13 @@ function quizMarkup(data,title,total){
 }
 export function guidedCoursePage(skill,profile={}){
  const course=COURSES[skill.id];if(!course)return '<div class="engine-page"><h1>Course coming soon</h1></div>';
- const passed=new Set(profile.guidedCoursePassedSessions?.[skill.id]||[]);
+ const passed=new Set(profile.guidedCoursePassedSessions?.[skill.id]||[]);const savedNotes=profile.guidedCourseNotes?.[skill.id]||{};
  const count=passed.size,active=course.sessions.findIndex((_,i)=>!passed.has(String(i)));
  const cards=course.sessions.map(([name,start],i)=>{
   const unlocked=i===0||passed.has(String(i-1)),done=passed.has(String(i));
   return '<article id="guided-'+skill.id+'-'+i+'" class="module-card coding-session-card guided-card '+(unlocked?"":"coding-session-locked")+'" data-guided-card="'+i+'" data-session-locked="'+(!unlocked)+'"><div class="module-number">'+String(i+1).padStart(2,"0")+'</div><div class="module-main"><div class="coding-session-top"><div><h3>'+esc(name)+'</h3><p class="coding-session-summary">Session '+(i+1)+'</p></div><span class="pill '+(done?"":"pending")+' coding-session-status">'+(done?"Completed":unlocked?"Not completed":"Locked")+'</span></div>'+
   '<div class="coding-session-content" '+(unlocked?"":"hidden")+'><div class="coding-video-wrap"><iframe loading="eager" src="'+(unlocked?embed(course.video,start):"about:blank")+'" data-video-src="'+embed(course.video,start)+'" title="'+esc(name)+'" allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'+
-  '<div class="coding-video-meta"><span>'+esc(course.title)+' · '+esc(course.creator)+'</span><a href="'+watch(course.video,start)+'" target="_blank" rel="noopener noreferrer">Open this lesson on YouTube ↗</a></div><div class="module-actions"><button class="btn btn-outline btn-sm guided-quiz-button" data-session="'+i+'">Practice test</button></div><div class="generated-material guided-quiz-target"></div></div>'+
+  '<div class="coding-video-meta"><span>'+esc(course.title)+' · '+esc(course.creator)+'</span><a href="'+watch(course.video,start)+'" target="_blank" rel="noopener noreferrer">Open this lesson on YouTube ↗</a></div><div class="module-actions"><button class="btn btn-outline btn-sm guided-notes-button" data-session="'+i+'">'+(savedNotes[String(i)]?"Refresh revision notes":"Create revision notes")+'</button><button class="btn btn-outline btn-sm guided-quiz-button" data-session="'+i+'">Practice test</button></div><div class="generated-material guided-notes-target">'+(savedNotes[String(i)]?renderNotes(savedNotes[String(i)],name):"")+'</div><div class="generated-material guided-quiz-target"></div></div>'+
   (unlocked?"":'<div class="coding-lock-overlay"><div class="coding-lock-icon">🔒</div><b>Session locked</b><span>Pass the previous session test to unlock this lesson.</span></div>')+'</div></article>';
  }).join("");
  const allDone=count===course.sessions.length;
@@ -73,6 +77,22 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
   });
  };
  bindJumps();
+ root.querySelectorAll(".guided-notes-button").forEach(btn=>btn.addEventListener("click",async()=>{
+  const i=Number(btn.dataset.session),card=btn.closest(".guided-card"),target=card.querySelector(".guided-notes-target");btn.disabled=true;btn.textContent="Creating notes…";
+  try{const data=await request("lesson",course.sessions[i][0]);const all={...(learner.guidedCourseNotes||{})},bySkill={...(all[skill.id]||{}),[String(i)]:data};all[skill.id]=bySkill;await persist({guidedCourseNotes:all});target.innerHTML=renderNotes(data,course.sessions[i][0]);btn.textContent="Refresh revision notes";}
+  catch(err){target.innerHTML='<p class="error-text">'+esc(err.message)+'</p>';btn.textContent="Try again";}
+  finally{btn.disabled=false;}
+ }));
+ root.addEventListener("click",event=>{
+  const pdf=event.target.closest(".guided-pdf");if(!pdf)return;
+  const notes=pdf.closest(".coding-session-notes"),PDF=window.jspdf?.jsPDF;if(!notes||!PDF){toast("PDF generator is unavailable. Refresh and try again.");return;}
+  try{const doc=new PDF({orientation:"portrait",unit:"mm",format:"a4"}),margin=17,width=doc.internal.pageSize.getWidth()-34,height=doc.internal.pageSize.getHeight();let y=20;
+   const add=(value,size=10,bold=false)=>{const t=String(value||"").replace(/[^\\x20-\\x7E]/g," ").replace(/\\s+/g," ").trim();if(!t)return;doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);const lines=doc.splitTextToSize(t,width);if(y+lines.length*5>height-18){doc.addPage();y=20;}doc.text(lines,margin,y);y+=lines.length*5+3;};
+   add("SKILLIFIED | REVISION NOTES",10,true);add(notes.querySelector("h3")?.textContent||"Course revision notes",17,true);
+   notes.querySelectorAll("h4,p,li").forEach(el=>add(el.textContent,el.tagName==="H4"?12:10,el.tagName==="H4"));
+   doc.save("Skillified_"+skill.id+"_session_revision_notes.pdf");toast("Session PDF downloaded.");
+  }catch(err){toast("Could not create PDF: "+err.message);}
+ });
  root.querySelectorAll(".guided-quiz-button").forEach(btn=>btn.addEventListener("click",async()=>{
   const i=Number(btn.dataset.session),target=btn.closest(".guided-card").querySelector(".guided-quiz-target");btn.disabled=true;btn.textContent="Preparing test…";
   try{const data=await request("quiz",course.sessions[i][0]);target.innerHTML=quizMarkup(data,course.sessions[i][0]+" practice test",8);bindTest(target.querySelector(".guided-quiz"),data.questions,i,false);}
