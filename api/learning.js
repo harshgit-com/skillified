@@ -1,0 +1,98 @@
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+const PROJECT_ID = "skillified-b5a07";
+const JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
+
+const SKILLS = new Set(["Digital Marketing","Graphic Design","MS Excel","Coding / Programming","AI Tools & Productivity","Video Editing"]);
+const LANGUAGES = new Set(["English","Hindi","Marathi","Gujarati","Other"]);
+
+function send(res, status, body) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  res.end(JSON.stringify(body));
+}
+
+function safeText(value, max=180) {
+  return typeof value === "string" ? value.trim().slice(0,max) : "";
+}
+
+function buildPrompt(body) {
+  const skill = safeText(body.skill,80);
+  const topic = safeText(body.topic,140);
+  const language = LANGUAGES.has(body.language) ? body.language : "English";
+  const level = safeText(body.level,60) || "Beginner";
+  const qualification = safeText(body.qualification,80);
+  const goal = safeText(body.goal,100);
+  const context = `Learner qualification: ${qualification}. Goal: ${goal}. Level: ${level}. Explain in ${language} (keep technical terms in English with translations where helpful).`;
+  if (!SKILLS.has(skill) || !topic) throw new Error("Choose a valid Skillified skill and topic.");
+  if (body.action === "lesson") {
+    return {
+      system: "You are Skillified's expert instructional designer. Create original educational material, not copied transcripts or copyrighted course text. Be accurate, beginner-friendly, practical and structured. Return only valid JSON.",
+      prompt: `Create a complete concise study lesson for the skill "${skill}" on "${topic}". ${context} Include: title, learningObjectives (3), keyConcepts (4-6 with explanation), workedExample, stepByStep (4-7 steps), commonMistakes (3), practiceTask, recap (3 bullets), and quiz (3 MCQs with options and correctIndex). Tailor examples to the learner's level and goal. Return JSON only.`
+    };
+  }
+  if (body.action === "quiz") {
+    return {
+      system: "You are a careful assessment designer for Skillified. Write original questions that assess understanding, not trivia. Return only valid JSON.",
+      prompt: `Create 8 original multiple-choice practice questions for "${skill}" topic "${topic}". ${context} Vary difficulty: 3 easy, 3 medium, 2 challenging. Each question must have exactly 4 options, one correctIndex from 0 to 3, a concise explanation, and difficulty. Return JSON as {title, questions:[{question,options,correctIndex,explanation,difficulty}]}.`
+    };
+  }
+  if (body.action === "course") {
+    return {
+      system: "You are Skillified's curriculum designer. Create an achievable, practical course roadmap. Return only valid JSON.",
+      prompt: `Create an 8-module course plan for "${skill}". ${context} Return JSON as {courseTitle, summary, estimatedHours, modules:[{title,description,topics:[3-5 topics],project,successCriteria:[2-3]}]}. Progress from foundation to practical application. Do not invent qualifications or promise jobs/certificates.`
+    };
+  }
+  throw new Error("Unsupported learning action.");
+}
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") return send(res,405,{error:"Method not allowed."});
+  const origin = req.headers.origin;
+  if (origin && origin !== `https://${req.headers.host}`) return send(res,403,{error:"Cross-origin requests are not allowed."});
+  const auth = req.headers.authorization || "";
+  if (!auth.startsWith("Bearer ")) return send(res,401,{error:"Please sign in again."});
+  try {
+    const { payload } = await jwtVerify(auth.slice(7), JWKS, {
+      issuer: `https://securetoken.google.com/${PROJECT_ID}`,
+      audience: PROJECT_ID
+    });
+    if (!payload.sub || payload.sub.length > 128) return send(res,401,{error:"Invalid learner session."});
+  } catch {
+    return send(res,401,{error:"Your sign-in session could not be verified. Please sign in again."});
+  }
+  if (!process.env.GEMINI_API_KEY) return send(res,503,{error:"AI study generation is not configured yet. Check the GEMINI_API_KEY environment variable."});
+  let body;
+  try {
+    body = typeof req.body === "object" && req.body ? req.body : JSON.parse(req.body || "{}");
+  } catch { return send(res,400,{error:"Invalid request body."}); }
+  try {
+    const {system,prompt}=buildPrompt(body);
+    const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GEMINI_API_KEY},
+      body:JSON.stringify({
+        systemInstruction:{parts:[{text:system}]},
+        contents:[{role:"user",parts:[{text:prompt}]}],
+        generationConfig:{temperature:0.45,responseMimeType:"application/json",maxOutputTokens:5000}
+      })
+    });
+    const data=await response.json();
+    if(!response.ok) {
+      const detail=data?.error?.message || "The AI provider could not complete this request.";
+      return send(res,response.status===429?429:502,{error:detail.slice(0,240)});
+    }
+    const raw=data?.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim();
+    if(!raw) return send(res,502,{error:"The AI response was empty. Please try again."});
+    let result;
+    try { result=JSON.parse(raw); }
+    catch {
+      const cleaned=raw.replace(/^\`\`\`(?:json)?\s*/i,"").replace(/\s*\`\`\`$/,"");
+      result=JSON.parse(cleaned);
+    }
+    return send(res,200,{result});
+  } catch(error) {
+    return send(res,400,{error:error.message || "Unable to generate study material."});
+  }
+}
