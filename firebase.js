@@ -104,6 +104,6 @@ export async function loadLearnerData(uid) {
     ...profile,
     enrolled:enrollSnap.docs.filter(d=>d.data().status!=="inactive").map(d=>d.id),
     results:resultSnap.docs.map(d=>d.data()),
-    credentials:[]
+    credentials:profile.earnedCertificates||[]
   };
 }

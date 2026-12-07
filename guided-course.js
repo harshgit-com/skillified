@@ -1,3 +1,4 @@
+import { awardCertificate } from "./certificate.js";
 const COURSES={
  "digital-marketing":{video:"of4L9c2Fdoo",title:"Digital Marketing Full Course (2025)",creator:"Intellipaat",sessions:[["Marketing foundations",0],["Audience research",1943],["Content strategy",4308],["Social media planning",5722],["Search marketing foundations",15297],["Paid campaign setup",16063],["Campaign keywords and metrics",18166],["Campaign optimisation",36041]]},
  "graphic-design":{video:"e_dv7GBHka8",title:"Graphic Design Full Course",creator:"Lets Uncover",sessions:[["Design principles",0],["Design fundamentals",98],["Composition and layout",394],["Colour theory",1043],["Typography",2039],["Canva design",2633],["Photoshop and creative tools",5520],["Branding and portfolio project",18944]]},
@@ -71,7 +72,7 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
      }
      progress();toast("Session passed. The next session is now unlocked.");
     }else if(!ok)toast("You need 70% to pass. You can retry the test.");
-    if(final&&ok)toast("Final assessment passed.");
+    if(final&&ok){await awardCertificate({skillId:skill.id,skillName:skill.name,learnerName:learner.name||user.displayName||user.email?.split("@")[0]||"Learner",score,certificates:learner.earnedCertificates||[],saveProfile:persist,toast});}
    }catch(err){toast("Score shown, but progress could not sync: "+err.message);}
    finally{btn.disabled=false;btn.textContent="Submit test again";}
   });

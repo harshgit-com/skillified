@@ -1,3 +1,4 @@
+import { awardCertificate } from "./certificate.js";
 const VIDEO_ID = "K5KVEU3aaeQ";
 const VIDEO_TITLE = "Python Full Course for Beginners";
 const VIDEO_CHANNEL = "Programming with Mosh";
@@ -132,6 +133,7 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
      if(scoreEl)scoreEl.textContent="Latest final score: "+score+"%";
      else document.getElementById("coding-final-quiz")?.insertAdjacentHTML("beforeend",'<p class="coding-final-score">Latest final score: '+score+'%</p>');
      await recordAttempt("Python course · Final assessment",score);
+     if(passed){await awardCertificate({skillId:"coding",skillName:"Python for Beginners",learnerName:learnerProfile.name||user.displayName||user.email?.split("@")[0]||"Learner",score,certificates:learnerProfile.earnedCertificates||[],saveProfile:persist,toast});}
     }else{
      await recordAttempt(session.title+" · Practice test",score);
      if(passed&&!completed.has(session.id)){
