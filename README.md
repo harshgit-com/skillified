@@ -4,36 +4,66 @@
 Learn. Demonstrate. Get Verified.
 
 ## Firebase project
+
 This build connects to Firebase project **skillified-b5a07**.
 
-### Firebase console setup (required)
+### Firebase console setup
+
 1. Open Firebase Console → Authentication → Sign-in method.
-2. Enable **Email/Password**.
-3. Open Firestore Database and create a database (production mode; choose a region appropriate for your users).
+2. Enable **Email/Password** and **Google**.
+3. Create a Firestore database.
 4. Publish the repository's `firestore.rules` in Firestore → Rules.
 5. In Authentication → Settings → Authorized domains, add your deployed domain (and localhost for local testing).
-6. Create the first administrator using Firebase Admin SDK in a trusted server environment. Set the custom claim `admin: true` for that user's UID, then sign out/in again. Never grant admin access from browser code or a client-editable Firestore field.
+6. Create the first administrator using Firebase Admin SDK in a trusted server environment. Set the custom claim `admin: true` for that user's UID. Never grant admin access from browser code or a client-editable Firestore field.
 
-Example Admin SDK operation (run only in a trusted server or Cloud Shell with Admin SDK credentials):
-```js
-await getAuth().setCustomUserClaims("FIREBASE_USER_UID", { admin: true });
-```
+## Vercel setup for AI learning
+
+1. Import/connect this repository to Vercel and deploy the project.
+2. In Vercel → Project → Settings → Environment Variables, add:
+   - Name: `GEMINI_API_KEY`
+   - Value: your Gemini API key (keep it secret).
+   - Environments: Production, Preview and Development as required.
+3. Redeploy after saving the environment variable. Vercel applies environment variable changes to new deployments only.
+4. The `/api/learning` serverless endpoint verifies the signed-in Firebase ID token before it sends a request to Gemini. The Gemini key is read only by the server and is never shipped to the browser.
+5. The API uses Gemini 3.5 Flash-Lite for original course roadmaps, lesson notes and practice quizzes. It does not copy YouTube transcripts or reproduce paid course material.
+
+The API route uses the `jose` dependency to verify Firebase ID tokens against Google's public signing keys. No Firebase service-account private key is required for this endpoint.
+
+## Personalised learning flow
+
+- First learner sign-in (Google or email/password) opens the onboarding questionnaire until the learner completes it.
+- The learner profile captures qualification, current study/work status, current class/year, preferred language, English comfort, goal and skill interests.
+- A deterministic recommendation algorithm ranks the six starter skill paths and explains why each may fit.
+- Enrolling adds the selected path to the learner's Firestore enrolments.
+- Each path has eight starter modules. YouTube buttons open language-specific YouTube search results.
+- Learners can generate an original AI study lesson, a course roadmap and topic-wise practice quizzes.
+- Topic quizzes are scored and saved as practice attempts. Learners can mark modules complete; progress is saved in their learner profile.
+- Study notes and roadmaps can be printed and saved as PDF using the browser's Print → Save as PDF option.
+
+## Important limitations
+
+- YouTube links currently open a language-specific YouTube search results page, not a hand-picked individual video. Direct video recommendations require a separate YouTube Data API integration and API key.
+- Browser Print → Save as PDF is used for the first PDF workflow; it is not a server-generated PDF file.
+- AI-generated lessons and quizzes should be treated as learning aids. Review important content and do not treat practice scores as verified qualifications.
+- AI practice quizzes are formative practice, not high-stakes proctored assessments. They do not guarantee prevention of cheating.
+- AI-generated study notes are currently generated on demand; persistent personal notes/library syncing can be added in the next iteration.
+- Rate limits and usage monitoring should be configured before a public launch to control AI costs.
+- The existing admin workspace still contains illustrative sample records; full admin CRUD, practical review workflows and credential issuance are not yet implemented.
+- Do not deploy publicly until Firestore rules, Authentication, authorized domains and separate learner/admin accounts have been tested.
 
 ## Implemented Firebase integration
+
 - Email/password learner registration and login
-- Password reset helper (wired into the login form)
+- Google sign-in
+- Password reset helper
 - Administrator sign-in checks the verified `admin` custom claim
 - Learner profile stored in `users/{uid}`
 - Enrolments stored in `users/{uid}/enrollments/{skillId}`
 - Practice attempts stored in `users/{uid}/assessmentAttempts`
 - Firestore rules restrict learner data to its owner and admin-claim users
 
-## Important scope and limitations
-- Practice checks are still sample questions and do **not** issue verified credentials.
-- Admin management tables still contain illustrative sample rows; full admin CRUD, question authoring, practical review workflows and credential issuance are not yet implemented.
-- No payment processing, email verification, file uploads or production credential registry is included.
-- Do not deploy publicly until you publish and test Firestore rules, enable Authentication, configure the first admin custom claim and test with separate learner/admin accounts.
-- Firebase web config is client-side configuration, not an Admin SDK secret. Never commit service-account JSON or private keys.
-
 ## Local run
+
 Serve this folder with a local web server (for example VS Code Live Server). ES modules and Firebase authentication do not work reliably when opening `index.html` directly as a `file://` URL.
+
+For local AI API testing, use `vercel dev` and configure the same environment variables in Vercel's Development environment. Do not commit `.env.local` or API keys.
