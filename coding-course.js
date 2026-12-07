@@ -14,7 +14,7 @@ export const PYTHON_SESSIONS = [
 ];
 const esc = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const watchURL = start => "https://www.youtube.com/watch?v="+VIDEO_ID+"&t="+start+"s";
-const embedURL = start => "https://www.youtube.com/embed/"+VIDEO_ID+"?start="+start+"&rel=0";
+const embedURL = start => "https://www.youtube.com/embed/"+VIDEO_ID+"?start="+start+"&rel=0&enablejsapi=1";
 const listHTML = items => Array.isArray(items)?items.map(item=>"<li>"+esc(typeof item==="string"?item:item&&item.title?item.title+": "+(item.explanation||""):JSON.stringify(item))+"</li>").join(""):"";
 function renderNotes(data,s){
  if(!data||typeof data!=="object")return "";
@@ -76,11 +76,19 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not create learning material.");return data.result;
  };
  const activateSession=(sessionId)=>{
-  document.querySelectorAll(".coding-session-card iframe[data-video-src]").forEach(frame=>{frame.src="about:blank";});
   const card=document.querySelector('[data-session-card="'+sessionId+'"]');
   if(!card||card.dataset.sessionLocked==="true")return;
+  document.querySelectorAll(".coding-session-card iframe[data-video-src]").forEach(frame=>{
+   if(frame.closest(".coding-session-card")!==card){
+    try{frame.contentWindow?.postMessage(JSON.stringify({event:"command",func:"pauseVideo",args:[]}),"https://www.youtube.com");}catch(error){}
+   }
+  });
   const frame=card.querySelector("iframe[data-video-src]");
-  if(frame){const source=frame.dataset.videoSrc;frame.src=source+(source.includes("?")?"&":"?")+"autoplay=1&mute=1";}
+  if(frame){
+   const source=frame.dataset.videoSrc;
+   const autoplaySource=source+(source.includes("?")?"&":"?")+"autoplay=1&mute=1";
+   if(frame.src!==autoplaySource)frame.src=autoplaySource;
+  }
  };
  const bindSessionLinks=()=>document.querySelectorAll(".coding-session-jump a").forEach(link=>{if(link.dataset.videoBound==="true")return;link.dataset.videoBound="true";link.addEventListener("click",()=>{
   const sessionId=link.getAttribute("href")?.slice("#session-".length);
