@@ -126,7 +126,7 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
   catch(error){toast(error.message||"Could not prepare the final assessment.");}
   finally{button.disabled=false;button.textContent="Start final assessment";}
  });
- document.addEventListener("click",event=>{
+ document.querySelector(".coding-course-page")?.addEventListener("click",event=>{
   const button=event.target.closest("[data-pdf-session]");if(!button)return;
   const card=button.closest(".coding-session-card");if(!card)return;
   card.classList.add("print-target");document.body.classList.add("print-session");
