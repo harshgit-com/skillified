@@ -85,7 +85,10 @@ export async function updateLearnerProfile(uid,data) {
   await setDoc(doc(db,"users",uid),{...data,updatedAt:serverTimestamp()},{merge:true});
 }
 export async function saveEnrollment(uid,skillId) {
-  await setDoc(doc(db,"users",uid,"enrollments",skillId),{skillId,status:"active",enrolledAt:serverTimestamp()},{merge:true});
+  await setDoc(doc(db,"users",uid,"enrollments",skillId),{skillId,status:"active",enrolledAt:serverTimestamp(),unenrolledAt:null},{merge:true});
+}
+export async function setEnrollmentInactive(uid,skillId) {
+  await setDoc(doc(db,"users",uid,"enrollments",skillId),{skillId,status:"inactive",unenrolledAt:serverTimestamp()},{merge:true});
 }
 export async function saveAssessmentAttempt(uid,attempt) {
   await addDoc(collection(db,"users",uid,"assessmentAttempts"),{...attempt,createdAt:serverTimestamp()});
@@ -99,7 +102,7 @@ export async function loadLearnerData(uid) {
   ]);
   return {
     ...profile,
-    enrolled:enrollSnap.docs.map(d=>d.id),
+    enrolled:enrollSnap.docs.filter(d=>d.data().status!=="inactive").map(d=>d.id),
     results:resultSnap.docs.map(d=>d.data()),
     credentials:[]
   };
