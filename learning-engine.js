@@ -34,6 +34,7 @@ export function onboardingPage(user,profile={}) {
       ${field("What are you currently doing?","currentStatus",["School student","College student","Working","Freelancing","Job seeking","Not currently studying"])}
       <div class="field"><label for="on-standard">Current class / year (if applicable)</label><input id="on-standard" name="standard" placeholder="e.g. FY BSc, 12th, Final year, Not applicable" value="${escapeHTML(profile.standard||"")}"></div>
       ${field("Preferred study language","language",["English","Hindi","Marathi","Gujarati","Other"])}
+      <div class="field"><label for="on-otherLanguage">If you selected Other, specify your language</label><input id="on-otherLanguage" name="otherLanguage" placeholder="e.g. Tamil, Bengali, Telugu"></div>
       ${field("How comfortable are you with English?","englishLevel",["Beginner","Intermediate","Fluent"])}
       ${field("Your main goal","goal",["Get a job","Start freelancing","Improve current skills","Build a portfolio","Grow my business","Explore and discover"])}
     </div></div>
@@ -49,7 +50,7 @@ export function recommendationsPage(profile) {
 
 export function coursePage(skill,profile,materials={}) {
   const topics=skill.topics||[];
-  const language=profile.language||"English";
+  const language=profile.language==="Other"?(profile.otherLanguage||"Other"):(profile.language||"English");
   const modules=topics.map((topic,i)=>{
     const ytQuery=encodeURIComponent(`${skill.name} ${topic} tutorial ${language}`);
     const saved=materials[topic];
@@ -70,7 +71,7 @@ export function bindLearningEngine({user,profile,saveProfile,saveEnrollment,save
   onboarding?.addEventListener("submit",async e=>{
     e.preventDefault();
     const form=new FormData(onboarding);
-    const data={qualification:form.get("qualification"),currentStatus:form.get("currentStatus"),standard:form.get("standard"),language:form.get("language"),englishLevel:form.get("englishLevel"),goal:form.get("goal"),interests:form.getAll("interests"),onboardingCompleted:true};
+    const data={qualification:form.get("qualification"),currentStatus:form.get("currentStatus"),standard:form.get("standard"),language:form.get("language"),otherLanguage:form.get("otherLanguage"),englishLevel:form.get("englishLevel"),goal:form.get("goal"),interests:form.getAll("interests"),onboardingCompleted:true};
     if(!data.interests.length){toast("Select at least one skill interest.");return;}
     const button=onboarding.querySelector('button[type="submit"]');button.disabled=true;button.textContent="Saving your profile…";
     try{await saveProfile(data);go("recommendations");}
@@ -88,7 +89,7 @@ export function bindLearningEngine({user,profile,saveProfile,saveEnrollment,save
     if(button){button.disabled=true;button.textContent="Creating…";}
     try{
       const token=await user.getIdToken();
-      const response=await fetch("/api/learning",{method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${token}`},body:JSON.stringify({action,skill:skills.find(s=>s.id===location.hash.split("/")[1])?.name,topic,language:profile.language,level:profile.qualification,qualification:profile.qualification,goal:profile.goal})});
+      const response=await fetch("/api/learning",{method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${token}`},body:JSON.stringify({action,skill:skills.find(s=>s.id===location.hash.split("/")[1])?.name,topic,language:profile.language==="Other"?(profile.otherLanguage||"English"):profile.language,level:profile.qualification,qualification:profile.qualification,goal:profile.goal})});
       const data=await response.json();if(!response.ok)throw new Error(data.error||"AI generation failed.");
       if(action==="lesson"){container.innerHTML=renderLesson(data.result);container.dataset.saved="true";}
       else {const questions=data.result.questions||[];container.innerHTML=`<form class="study-notes generated-quiz-form"><h3>${escapeHTML(data.result.title||"Practice quiz")}</h3><p class="muted small">Choose one answer for each question, then submit to see your score and explanations.</p>${questions.map((q,i)=>`<div class="quiz-generated-question"><b>${i+1}. ${escapeHTML(q.question)}</b>${q.options.map((o,j)=>`<label class="quiz-option"><input type="radio" name="genq-${i}" value="${j}" required>${escapeHTML(o)}</label>`).join("")}</div>`).join("")}<button class="btn btn-primary mt" type="submit">Submit practice quiz</button><div class="quiz-score-result"></div></form>`;const quizForm=container.querySelector(".generated-quiz-form");quizForm?.addEventListener("submit",async event=>{event.preventDefault();const formData=new FormData(quizForm);const correct=questions.filter((q,i)=>Number(formData.get("genq-"+i))===Number(q.correctIndex)).length;const score=Math.round(correct/Math.max(questions.length,1)*100);const skill=skills.find(x=>x.id===location.hash.split("/")[1]);const result=quizForm.querySelector(".quiz-score-result");result.innerHTML=`<div class="verify-result"><div><b>Practice score: ${score}% (${correct}/${questions.length})</b><span class="small">This is practice feedback, not a verified assessment.</span></div></div>${questions.map((q,i)=>`<p class="small"><b>${i+1}. ${Number(formData.get("genq-"+i))===Number(q.correctIndex)?"Correct":"Review"}:</b> ${escapeHTML(q.explanation||"")}</p>`).join("")}`;try{if(saveAttempt&&skill)await saveAttempt({name:skill.name+" · "+topic+" practice quiz",skillId:skill.id,score,date:new Date().toLocaleDateString()});}catch(err){toast("Score shown, but could not sync it: "+err.message);}}); }
