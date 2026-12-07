@@ -41,7 +41,7 @@ export function codingCoursePage(skill,profile={}){
   const done=completed.has(s.id);
   return '<article id="session-'+s.id+'" class="module-card coding-session-card" data-session-card="'+s.id+'"><div class="module-number">'+String(i+1).padStart(2,"0")+'</div><div class="module-main">'+
   '<div class="coding-session-top"><div><h3>'+esc(s.title)+'</h3><p>'+esc(s.summary)+'</p></div><span class="pill '+(done?"":"pending")+' coding-session-status">'+(done?"Completed":"Not completed")+'</span></div>'+
-  '<div class="coding-video-wrap"><iframe loading="lazy" src="'+embedURL(s.start)+'" title="'+esc(s.title)+' — '+VIDEO_TITLE+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'+
+  '<div class="coding-video-wrap"><iframe loading="lazy" src="about:blank" data-video-src="'+embedURL(s.start)+'" title="'+esc(s.title)+' — '+VIDEO_TITLE+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'+
   '<div class="coding-video-meta"><span>'+VIDEO_TITLE+' · '+VIDEO_CHANNEL+'</span><a href="'+watchURL(s.start)+'" target="_blank" rel="noopener noreferrer">Open this lesson on YouTube ↗</a></div>'+
   '<div class="module-actions"><button class="btn btn-outline btn-sm coding-generate-notes" data-session="'+s.id+'">'+(notes[s.id]?"Refresh revision notes":"Create revision notes")+'</button><button class="btn btn-outline btn-sm coding-generate-quiz" data-session="'+s.id+'">Practice test</button></div>'+
   '<div class="generated-material coding-session-material" data-material="'+s.id+'">'+(notes[s.id]?renderNotes(notes[s.id],s):"")+'</div><div class="generated-material coding-session-quiz" data-quiz="'+s.id+'"></div></div></article>';
@@ -71,6 +71,21 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
   })});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not create learning material.");return data.result;
  };
+ const activateSession=(sessionId)=>{
+  document.querySelectorAll(".coding-session-card iframe[data-video-src]").forEach(frame=>{
+   frame.src="about:blank";
+  });
+  const card=document.querySelector('[data-session-card="'+sessionId+'"]');
+  const frame=card?.querySelector("iframe[data-video-src]");
+  if(frame){
+   const source=frame.dataset.videoSrc;
+   frame.src=source+(source.includes("?")?"&":"?")+"autoplay=1";
+  }
+ };
+ document.querySelectorAll(".coding-session-jump a").forEach(link=>link.addEventListener("click",()=>{
+  const sessionId=link.getAttribute("href")?.slice("#session-".length);
+  if(sessionId)activateSession(sessionId);
+ }));
  const updateProgress=()=>{
   const count=completed.size,el=document.querySelector(".coding-progress-count"),fill=document.querySelector(".coding-progress-fill"),status=document.querySelector(".coding-final-status"),button=document.querySelector(".coding-final-button");
   if(el)el.textContent=count+" / 8";if(fill)fill.style.width=Math.round(count/8*100)+"%";
@@ -182,5 +197,6 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
    toast("Your session PDF has been downloaded.");
   }catch(error){toast("Could not create the PDF: "+error.message);}
  });
+ activateSession(PYTHON_SESSIONS[0].id);
  updateProgress();
 }
