@@ -1,4 +1,4 @@
-import { auth, db, registerLearner, signInLearner, signInAdmin, signOutUser, sendPasswordReset, signInWithGoogle, saveLearnerProfile, updateLearnerProfile, saveEnrollment, saveAssessmentAttempt, loadLearnerData, subscribeToAuth } from "./firebase.js";
+import { auth, db, registerLearner, signInLearner, signInAdmin, signOutUser, sendPasswordReset, signInWithGoogle, saveLearnerProfile, updateLearnerProfile, saveEnrollment, setEnrollmentInactive, saveAssessmentAttempt, loadLearnerData, subscribeToAuth } from "./firebase.js";
 import { onboardingPage, recommendationsPage, coursePage, bindLearningEngine } from "./learning-engine.js";
 import { codingCoursePage, bindCodingCourse } from "./coding-course.js";
 import { guidedCoursePage, bindGuidedCourse } from "./guided-course.js";
