@@ -39,3 +39,6 @@
 .coding-session-jump-locked{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:34px;padding:0 7px;border:1px solid #e0e4ec;border-radius:9px;background:#f3f5f9;color:#9aa3b4;font-size:12px}
 @keyframes coding-lock-pulse{0%,100%{box-shadow:0 0 0 0 rgba(92,111,150,.05)}50%{box-shadow:0 0 0 5px rgba(92,111,150,.08)}}
 @keyframes coding-lock-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+
+/* Clean assessment feedback */
+.quiz-option{display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border:1px solid #e2e7f0;border-radius:9px;background:#fff;cursor:pointer;transition:border-color .15s,background .15s}.quiz-option input{margin-top:3px;flex:none}.quiz-option.is-wrong{border-color:#dc5555;background:#fff0f0;color:#a52828}.quiz-option.is-correct{border-color:#27965f;background:#edfff5;color:#176b43}.quiz-feedback-summary{margin-top:12px;padding:10px 13px;border-radius:9px;background:#f3f5f9;color:var(--navy);font-size:13px}.coding-quiz-result:empty,.quiz-score-result:empty{display:none}
