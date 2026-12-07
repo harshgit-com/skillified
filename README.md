@@ -77,7 +77,12 @@ The Coding / Programming path now has an initial English Python pilot:
 - Each session has an AI-generated practice test. A score of 70% or higher records that session as complete in the learner profile.
 - The 20-question final assessment is shown as locked until all eight session tests are passed.
 - The revision notes are topic-aligned learning material, not a transcript or a claim that the AI has read the full video captions.
-- The current PDF action uses the browser print dialog; the learner must choose Save as PDF. It does not create a server-hosted PDF file.
+- Session revision notes now download as a generated PDF file in the browser using jsPDF. A working internet connection is required to load the PDF library from its CDN.
 - This pilot applies only to Coding / Programming. Other skill paths retain the previous learning experience.
 
 The pilot still needs end-to-end testing on the deployed Vercel site with Firebase sign-in, Firestore profile writes and a configured GEMINI_API_KEY. Do not treat it as production-verified until those checks pass.
+
+
+## Python pilot follow-up fixes
+- Python sessions unlock in order: Session 1 is available first; each next session shows only its title and an animated lock until the previous session test is passed. The sequential pilot uses a fresh progress field so any completion records from earlier testing cannot accidentally unlock every session.
+- Each session revision-notes panel includes a direct PDF download. The PDF contains that session's saved notes, course/session title and page numbering.

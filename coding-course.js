@@ -35,23 +35,25 @@ function renderQuiz(data,s,isFinal){
  '<button class="btn btn-primary mt" type="submit">Submit '+(isFinal?"final assessment":"practice test")+'</button><div class="coding-quiz-result"></div></form>';
 }
 export function codingCoursePage(skill,profile={}){
- const completed=new Set(profile.codingCourseCompletedSessions||[]),notes=profile.codingCourseNotes||{};
+ const completed=new Set(profile.codingCoursePassedSessionsV2||[]),notes=profile.codingCourseNotes||{};
  const count=PYTHON_SESSIONS.filter(s=>completed.has(s.id)).length;
  const cards=PYTHON_SESSIONS.map((s,i)=>{
-  const done=completed.has(s.id);
-  return '<article class="module-card coding-session-card" data-session-card="'+s.id+'"><div class="module-number">'+String(i+1).padStart(2,"0")+'</div><div class="module-main">'+
-  '<div class="coding-session-top"><div><h3>'+esc(s.title)+'</h3><p>'+esc(s.summary)+'</p></div><span class="pill '+(done?"":"pending")+' coding-session-status">'+(done?"Completed":"Not completed")+'</span></div>'+
-  '<div class="coding-video-wrap"><iframe loading="lazy" src="'+embedURL(s.start)+'" title="'+esc(s.title)+' — '+VIDEO_TITLE+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'+
+  const done=completed.has(s.id),unlocked=i===0||completed.has(PYTHON_SESSIONS[i-1].id);
+  return '<article id="session-'+s.id+'" class="module-card coding-session-card '+(unlocked?"":"coding-session-locked")+'" data-session-card="'+s.id+'" data-session-locked="'+(!unlocked)+'"><div class="module-number">'+String(i+1).padStart(2,"0")+'</div><div class="module-main">'+
+  '<div class="coding-session-top"><div><h3>'+esc(s.title)+'</h3><p class="coding-session-summary">'+esc(s.summary)+'</p></div><span class="pill '+(done?"":"pending")+' coding-session-status">'+(done?"Completed":unlocked?"Not completed":"Locked")+'</span></div>'+
+  '<div class="coding-session-content" '+(unlocked?"":"hidden")+'>'+
+  '<div class="coding-video-wrap"><iframe loading="lazy" src="about:blank" data-video-src="'+embedURL(s.start)+'" title="'+esc(s.title)+' — '+VIDEO_TITLE+'" allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'+
   '<div class="coding-video-meta"><span>'+VIDEO_TITLE+' · '+VIDEO_CHANNEL+'</span><a href="'+watchURL(s.start)+'" target="_blank" rel="noopener noreferrer">Open this lesson on YouTube ↗</a></div>'+
   '<div class="module-actions"><button class="btn btn-outline btn-sm coding-generate-notes" data-session="'+s.id+'">'+(notes[s.id]?"Refresh revision notes":"Create revision notes")+'</button><button class="btn btn-outline btn-sm coding-generate-quiz" data-session="'+s.id+'">Practice test</button></div>'+
-  '<div class="generated-material coding-session-material" data-material="'+s.id+'">'+(notes[s.id]?renderNotes(notes[s.id],s):"")+'</div><div class="generated-material coding-session-quiz" data-quiz="'+s.id+'"></div></div></article>';
+  '<div class="generated-material coding-session-material" data-material="'+s.id+'">'+(notes[s.id]?renderNotes(notes[s.id],s):"")+'</div><div class="generated-material coding-session-quiz" data-quiz="'+s.id+'"></div></div>'+
+  (unlocked?"":'<div class="coding-lock-overlay"><div class="coding-lock-icon">🔒</div><b>Session locked</b><span>Pass the previous session test to unlock this lesson.</span></div>')+'</div></article>';
  }).join("");
  const locked=count!==8;
  return '<div class="engine-page coding-course-page"><div class="engine-heading course-heading"><a class="text-link" href="#learning">← My learning</a><span class="eyebrow">Pilot course · English video lessons</span><h1>Python for Beginners</h1>'+
  '<p>Learn the foundations in eight ordered sessions. Watch the selected lesson, create revision notes, pass its practice test and track your progress.</p>'+
  '<div class="coding-course-summary"><div><b class="coding-progress-count">'+count+' / 8</b><span>Sessions completed</span></div><div class="coding-progress-track"><span class="coding-progress-fill" style="width:'+Math.round(count/8*100)+'%"></span></div><span class="coding-final-status">'+(locked?"Final assessment locked":"Final assessment unlocked")+'</span></div></div>'+
  '<div class="coding-course-notice"><b>About the video lessons</b><span>Skillified uses one reviewed English beginner course, divided into timestamped session links. Each link opens at the relevant chapter. Revision notes are generated for the session topic; they are not claimed to be transcripts.</span></div>'+
- '<section class="module-list"><h2>Course sessions</h2>'+cards+'</section>'+
+ '<nav class="coding-session-jump" aria-label="Course session progress"><span>Course sessions</span>'+PYTHON_SESSIONS.map((s,i)=>i===0||completed.has(PYTHON_SESSIONS[i-1].id)?'<a href="#session-'+s.id+'" aria-label="Go to session '+(i+1)+'">'+(i+1)+'</a>':'<span class="coding-session-jump-locked" aria-disabled="true" title="Pass the previous session to unlock">'+(i+1)+' 🔒</span>').join("")+'</nav><section class="module-list"><h2>Course sessions</h2>'+cards+'</section>'+
  '<section class="panel coding-final-panel" id="coding-final-panel"><div><span class="eyebrow">Course completion</span><h2>Python final assessment</h2><p>Complete and pass all eight session tests to unlock the 20-question final assessment.</p></div>'+
  '<button class="btn btn-primary coding-final-button" '+(locked?"disabled":"")+'>Start final assessment</button><div id="coding-final-quiz">'+(profile.codingCourseFinalScore!=null?'<p class="coding-final-score">Previous final score: '+Number(profile.codingCourseFinalScore)+'%</p>':"")+'</div></section>'+
  '<aside class="coding-course-footnote">The video is hosted by its original creator on YouTube. Skillified provides the learning sequence, original revision material and practice assessments.</aside></div>';
@@ -59,7 +61,7 @@ export function codingCoursePage(skill,profile={}){
 export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}){
  if(!document.querySelector(".coding-course-page"))return;
  let learnerProfile={...profile};
- const completed=new Set(learnerProfile.codingCourseCompletedSessions||[]);
+ const completed=new Set(learnerProfile.codingCoursePassedSessionsV2||[]);
  const sessions=new Map(PYTHON_SESSIONS.map(s=>[s.id,s]));
  const persist=async data=>{await saveProfile(data);learnerProfile={...learnerProfile,...data};};
  const apiRequest=async(action,topic)=>{
@@ -71,6 +73,32 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
   })});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not create learning material.");return data.result;
  };
+ const activateSession=(sessionId)=>{
+  document.querySelectorAll(".coding-session-card iframe[data-video-src]").forEach(frame=>{frame.src="about:blank";});
+  const card=document.querySelector('[data-session-card="'+sessionId+'"]');
+  if(!card||card.dataset.sessionLocked==="true")return;
+  const frame=card.querySelector("iframe[data-video-src]");
+  if(frame){const source=frame.dataset.videoSrc;frame.src=source+(source.includes("?")?"&":"?")+"autoplay=1&mute=1";}
+ };
+ const bindSessionLinks=()=>document.querySelectorAll(".coding-session-jump a").forEach(link=>{if(link.dataset.videoBound==="true")return;link.dataset.videoBound="true";link.addEventListener("click",()=>{
+  const sessionId=link.getAttribute("href")?.slice("#session-".length);
+  if(sessionId)activateSession(sessionId);
+ });});
+ const unlockNextSession=passedId=>{
+  const index=PYTHON_SESSIONS.findIndex(s=>s.id===passedId),next=PYTHON_SESSIONS[index+1];
+  if(!next)return;
+  const card=document.querySelector('[data-session-card="'+next.id+'"]');
+  if(card&&card.dataset.sessionLocked==="true"){
+   card.dataset.sessionLocked="false";card.classList.remove("coding-session-locked");
+   const content=card.querySelector(".coding-session-content");if(content)content.hidden=false;
+   card.querySelector(".coding-session-status")?.replaceChildren(document.createTextNode("Not completed"));
+   const overlay=card.querySelector(".coding-lock-overlay");overlay?.remove();
+   const nav=document.querySelector(".coding-session-jump");
+   const oldLink=Array.from(nav?.children||[]).find(el=>el.classList.contains("coding-session-jump-locked")&&el.textContent.trim().startsWith(String(index+2)));
+   if(oldLink){const link=document.createElement("a");link.href="#session-"+next.id;link.setAttribute("aria-label","Go to session "+(index+2));link.textContent=String(index+2);oldLink.replaceWith(link);bindSessionLinks();}
+  }
+ };
+ bindSessionLinks();
  const updateProgress=()=>{
   const count=completed.size,el=document.querySelector(".coding-progress-count"),fill=document.querySelector(".coding-progress-fill"),status=document.querySelector(".coding-final-status"),button=document.querySelector(".coding-final-button");
   if(el)el.textContent=count+" / 8";if(fill)fill.style.width=Math.round(count/8*100)+"%";
@@ -96,10 +124,10 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
     }else{
      await recordAttempt(session.title+" · Practice test",score);
      if(passed&&!completed.has(session.id)){
-      completed.add(session.id);await persist({codingCourseCompletedSessions:Array.from(completed)});
+      completed.add(session.id);await persist({codingCoursePassedSessionsV2:Array.from(completed)});
       const badge=document.querySelector('[data-session-card="'+session.id+'"] .coding-session-status');
       if(badge){badge.textContent="Completed";badge.classList.remove("pending");}
-      updateProgress();toast("Session passed and progress saved.");
+      updateProgress();unlockNextSession(session.id);toast("Session passed. The next session is now unlocked.");
      }else if(!passed)toast("You need 70% to complete this session. You can retry the test.");
     }
    }catch(error){toast("Score shown, but progress could not sync: "+error.message);}
@@ -128,10 +156,60 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
  });
  document.querySelector(".coding-course-page")?.addEventListener("click",event=>{
   const button=event.target.closest("[data-pdf-session]");if(!button)return;
-  const card=button.closest(".coding-session-card");if(!card)return;
-  card.classList.add("print-target");document.body.classList.add("print-session");
-  const cleanup=()=>{card.classList.remove("print-target");document.body.classList.remove("print-session");};
-  window.addEventListener("afterprint",cleanup,{once:true});window.print();
+  event.preventDefault();
+  const session=sessions.get(button.dataset.pdfSession);
+  const notes=learnerProfile.codingCourseNotes?.[button.dataset.pdfSession];
+  const PDF=window.jspdf?.jsPDF;
+  if(!session||!notes){toast("Create the revision notes first, then download the PDF.");return;}
+  if(!PDF){toast("PDF generator is still loading. Refresh the page and try again.");return;}
+  try{
+   const doc=new PDF({orientation:"portrait",unit:"mm",format:"a4"});
+   const pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight();
+   const margin=17,contentWidth=pageWidth-margin*2;
+   let y=22;
+   const clean=value=>String(value??"").replace(/[^\x20-\x7E]/g," ").replace(/\s+/g," ").trim();
+   const addText=(value,size=10,bold=false,after=4)=>{
+    const text=clean(value);if(!text)return;
+    doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);
+    const lines=doc.splitTextToSize(text,contentWidth);
+    const lineHeight=size*0.48+1.5;
+    if(y+lines.length*lineHeight>pageHeight-20){doc.addPage();y=20;}
+    doc.text(lines,margin,y);y+=lines.length*lineHeight+after;
+   };
+   const addSection=(heading,items)=>{
+    addText(heading,12,true,2);
+    (Array.isArray(items)?items:[]).forEach((item,index)=>{
+     const value=typeof item==="string"?item:item&&typeof item==="object"?(item.title?item.title+": "+(item.explanation||""):JSON.stringify(item)):String(item);
+     addText((index+1)+". "+value,10,false,2);
+    });
+    y+=2;
+   };
+   doc.setProperties({title:"Skillified - "+session.title+" Revision Notes",subject:"Python course session revision notes",author:"Skillified"});
+   doc.setFillColor(16,27,53);doc.rect(0,0,pageWidth,12,"F");
+   doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(9);doc.text("SKILLIFIED | LEARN. DEMONSTRATE. GET VERIFIED.",margin,8);
+   doc.setTextColor(25,35,55);
+   addText("PYTHON FOR BEGINNERS",9,true,3);
+   addText("Session "+session.id.slice(-2)+" - "+session.title,18,true,3);
+   addText("Video reference: "+VIDEO_TITLE+" by "+VIDEO_CHANNEL,9,false,2);
+   addText("Revision notes generated for this session topic. These notes are not a video transcript.",8,false,7);
+   addSection("Learning objectives",notes.learningObjectives);
+   addSection("Key concepts",notes.keyConcepts);
+   addText("Worked example",12,true,2);addText(notes.workedExample,10,false,6);
+   addSection("Step-by-step guide",notes.stepByStep);
+   addSection("Common mistakes",notes.commonMistakes);
+   addText("Practice task",12,true,2);addText(notes.practiceTask,10,false,6);
+   addSection("Quick recap",notes.recap);
+   const total=doc.getNumberOfPages();
+   for(let page=1;page<=total;page++){
+    doc.setPage(page);doc.setDrawColor(220,224,232);doc.line(margin,pageHeight-14,pageWidth-margin,pageHeight-14);
+    doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(110,118,130);
+    doc.text("Skillified | Python for Beginners",margin,pageHeight-8);
+    doc.text("Page "+page+" of "+total,pageWidth-margin,pageHeight-8,{align:"right"});
+   }
+   doc.save("Skillified_Python_"+session.id.toUpperCase()+"_Revision_Notes.pdf");
+   toast("Your session PDF has been downloaded.");
+  }catch(error){toast("Could not create the PDF: "+error.message);}
  });
+ activateSession(PYTHON_SESSIONS[0].id);
  updateProgress();
 }
