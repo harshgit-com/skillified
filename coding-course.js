@@ -80,7 +80,12 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
   const card=document.querySelector('[data-session-card="'+sessionId+'"]');
   if(!card||card.dataset.sessionLocked==="true")return;
   const frame=card.querySelector("iframe[data-video-src]");
-  if(frame){const source=frame.dataset.videoSrc;frame.src=source+(source.includes("?")?"&":"?")+"autoplay=1&mute=1";}
+  if(frame){
+   const source=frame.dataset.videoSrc;
+   frame.hidden=false;frame.style.display="block";
+   frame.src="about:blank";
+   requestAnimationFrame(()=>{frame.src=source+(source.includes("?")?"&":"?")+"autoplay=1&mute=1";});
+  }
  };
  const bindSessionLinks=()=>document.querySelectorAll(".coding-session-jump a").forEach(link=>{if(link.dataset.videoBound==="true")return;link.dataset.videoBound="true";link.addEventListener("click",()=>{
   const sessionId=link.getAttribute("href")?.slice("#session-".length);
@@ -99,7 +104,12 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
    const oldLink=Array.from(nav?.children||[]).find(el=>el.classList.contains("coding-session-jump-locked")&&el.textContent.trim().startsWith(String(index+2)));
    if(oldLink){const link=document.createElement("a");link.href="#session-"+next.id;link.setAttribute("aria-label","Go to session "+(index+2));link.textContent=String(index+2);oldLink.replaceWith(link);bindSessionLinks();}
   }
-  activateSession(next.id);
+  const nextContent=card?.querySelector(".coding-session-content");
+  if(nextContent)nextContent.hidden=false;
+  requestAnimationFrame(()=>{
+   activateSession(next.id);
+   card?.scrollIntoView({behavior:"smooth",block:"start"});
+  });
  };
  bindSessionLinks();
  const updateProgress=()=>{
