@@ -20,7 +20,8 @@ function safeText(value, max=180) {
 function buildPrompt(body) {
   const skill = safeText(body.skill,80);
   const topic = safeText(body.topic,140);
-  const language = LANGUAGES.has(body.language) ? body.language : "English";
+  const requestedLanguage = safeText(body.language,40);
+  const language = requestedLanguage === "Other" ? (safeText(body.otherLanguage,40) || "English") : (LANGUAGES.has(requestedLanguage) ? requestedLanguage : "English");
   const level = safeText(body.level,60) || "Beginner";
   const qualification = safeText(body.qualification,80);
   const goal = safeText(body.goal,100);
