@@ -35,7 +35,7 @@ function renderQuiz(data,s,isFinal){
  '<button class="btn btn-primary mt" type="submit">Submit '+(isFinal?"final assessment":"practice test")+'</button><div class="coding-quiz-result"></div></form>';
 }
 export function codingCoursePage(skill,profile={}){
- const completed=new Set(profile.codingCourseCompletedSessions||[]),notes=profile.codingCourseNotes||{};
+ const completed=new Set(profile.codingCoursePassedSessionsV2||[]),notes=profile.codingCourseNotes||{};
  const count=PYTHON_SESSIONS.filter(s=>completed.has(s.id)).length;
  const cards=PYTHON_SESSIONS.map((s,i)=>{
   const done=completed.has(s.id),unlocked=i===0||completed.has(PYTHON_SESSIONS[i-1].id);
@@ -61,7 +61,7 @@ export function codingCoursePage(skill,profile={}){
 export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}){
  if(!document.querySelector(".coding-course-page"))return;
  let learnerProfile={...profile};
- const completed=new Set(learnerProfile.codingCourseCompletedSessions||[]);
+ const completed=new Set(learnerProfile.codingCoursePassedSessionsV2||[]);
  const sessions=new Map(PYTHON_SESSIONS.map(s=>[s.id,s]));
  const persist=async data=>{await saveProfile(data);learnerProfile={...learnerProfile,...data};};
  const apiRequest=async(action,topic)=>{
@@ -124,7 +124,7 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
     }else{
      await recordAttempt(session.title+" · Practice test",score);
      if(passed&&!completed.has(session.id)){
-      completed.add(session.id);await persist({codingCourseCompletedSessions:Array.from(completed)});
+      completed.add(session.id);await persist({codingCoursePassedSessionsV2:Array.from(completed)});
       const badge=document.querySelector('[data-session-card="'+session.id+'"] .coding-session-status');
       if(badge){badge.textContent="Completed";badge.classList.remove("pending");}
       updateProgress();unlockNextSession(session.id);toast("Session passed. The next session is now unlocked.");
