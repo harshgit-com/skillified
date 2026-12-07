@@ -26,3 +26,16 @@
 .coding-session-jump a{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#f0f3fa;color:var(--navy);font-size:11px;font-weight:800;text-decoration:none;border:1px solid #e0e5ef}
 .coding-session-jump a:hover,.coding-session-jump a:focus{background:var(--navy);color:#fff;outline:2px solid #cbd5f5;outline-offset:2px}
 .coding-session-card{scroll-margin-top:18px}
+
+/* Sequential Python session unlocking */
+.coding-session-card{position:relative;overflow:hidden}
+.coding-session-card.coding-session-locked .coding-session-top{margin-bottom:0}
+.coding-session-card.coding-session-locked .coding-session-summary{display:none}
+.coding-session-content[hidden]{display:none!important}
+.coding-lock-overlay{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:112px;margin:18px 0 4px;padding:20px;border:1px dashed #cbd3e2;border-radius:14px;background:linear-gradient(135deg,#f4f6fb,#e9edf6);color:#53617a;text-align:center;animation:coding-lock-pulse 2.4s ease-in-out infinite}
+.coding-lock-icon{font-size:25px;animation:coding-lock-bob 2s ease-in-out infinite}
+.coding-lock-overlay b{font:800 13px Manrope;color:#253451}
+.coding-lock-overlay span{font-size:12px}
+.coding-session-jump-locked{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:34px;padding:0 7px;border:1px solid #e0e4ec;border-radius:9px;background:#f3f5f9;color:#9aa3b4;font-size:12px}
+@keyframes coding-lock-pulse{0%,100%{box-shadow:0 0 0 0 rgba(92,111,150,.05)}50%{box-shadow:0 0 0 5px rgba(92,111,150,.08)}}
+@keyframes coding-lock-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
