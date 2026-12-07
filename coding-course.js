@@ -14,7 +14,7 @@ export const PYTHON_SESSIONS = [
 ];
 const esc = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const watchURL = start => "https://www.youtube.com/watch?v="+VIDEO_ID+"&t="+start+"s";
-const embedURL = start => "https://www.youtube-nocookie.com/embed/"+VIDEO_ID+"?start="+start+"&rel=0";
+const embedURL = start => "https://www.youtube.com/embed/"+VIDEO_ID+"?start="+start+"&rel=0";
 const listHTML = items => Array.isArray(items)?items.map(item=>"<li>"+esc(typeof item==="string"?item:item&&item.title?item.title+": "+(item.explanation||""):JSON.stringify(item))+"</li>").join(""):"";
 function renderNotes(data,s){
  if(!data||typeof data!=="object")return "";
@@ -37,12 +37,14 @@ function renderQuiz(data,s,isFinal){
 export function codingCoursePage(skill,profile={}){
  const completed=new Set(profile.codingCoursePassedSessionsV2||[]),notes=profile.codingCourseNotes||{};
  const count=PYTHON_SESSIONS.filter(s=>completed.has(s.id)).length;
+ const firstIncomplete=PYTHON_SESSIONS.findIndex(s=>!completed.has(s.id));
+ const activeSessionIndex=firstIncomplete<0?0:firstIncomplete;
  const cards=PYTHON_SESSIONS.map((s,i)=>{
   const done=completed.has(s.id),unlocked=i===0||completed.has(PYTHON_SESSIONS[i-1].id);
   return '<article id="session-'+s.id+'" class="module-card coding-session-card '+(unlocked?"":"coding-session-locked")+'" data-session-card="'+s.id+'" data-session-locked="'+(!unlocked)+'"><div class="module-number">'+String(i+1).padStart(2,"0")+'</div><div class="module-main">'+
   '<div class="coding-session-top"><div><h3>'+esc(s.title)+'</h3><p class="coding-session-summary">'+esc(s.summary)+'</p></div><span class="pill '+(done?"":"pending")+' coding-session-status">'+(done?"Completed":unlocked?"Not completed":"Locked")+'</span></div>'+
   '<div class="coding-session-content" '+(unlocked?"":"hidden")+'>'+
-  '<div class="coding-video-wrap"><iframe loading="lazy" src="about:blank" data-video-src="'+embedURL(s.start)+'" title="'+esc(s.title)+' — '+VIDEO_TITLE+'" allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'+
+  '<div class="coding-video-wrap"><iframe loading="eager" src="'+(unlocked&&i===activeSessionIndex?embedURL(s.start):"about:blank")+'" data-video-src="'+embedURL(s.start)+'" title="'+esc(s.title)+' — '+VIDEO_TITLE+'" allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'+
   '<div class="coding-video-meta"><span>'+VIDEO_TITLE+' · '+VIDEO_CHANNEL+'</span><a href="'+watchURL(s.start)+'" target="_blank" rel="noopener noreferrer">Open this lesson on YouTube ↗</a></div>'+
   '<div class="module-actions"><button class="btn btn-outline btn-sm coding-generate-notes" data-session="'+s.id+'">'+(notes[s.id]?"Refresh revision notes":"Create revision notes")+'</button><button class="btn btn-outline btn-sm coding-generate-quiz" data-session="'+s.id+'">Practice test</button></div>'+
   '<div class="generated-material coding-session-material" data-material="'+s.id+'">'+(notes[s.id]?renderNotes(notes[s.id],s):"")+'</div><div class="generated-material coding-session-quiz" data-quiz="'+s.id+'"></div></div>'+
@@ -97,6 +99,7 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
    const oldLink=Array.from(nav?.children||[]).find(el=>el.classList.contains("coding-session-jump-locked")&&el.textContent.trim().startsWith(String(index+2)));
    if(oldLink){const link=document.createElement("a");link.href="#session-"+next.id;link.setAttribute("aria-label","Go to session "+(index+2));link.textContent=String(index+2);oldLink.replaceWith(link);bindSessionLinks();}
   }
+  activateSession(next.id);
  };
  bindSessionLinks();
  const updateProgress=()=>{
@@ -111,8 +114,8 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
    event.preventDefault();const button=form.querySelector('button[type="submit"]');if(button.disabled)return;button.disabled=true;
    const values=new FormData(form),correct=questions.filter((q,i)=>Number(values.get("q-"+i))===Number(q.correctIndex)).length;
    const score=Math.round(correct/questions.length*100),passed=score>=PASS_MARK,result=form.querySelector(".coding-quiz-result");
-   result.innerHTML='<div class="verify-result"><div><b>'+(passed?"Passed":"Not passed yet")+' · '+score+'% ('+correct+'/'+questions.length+')</b><span class="small">'+(passed?"Good work. Your progress has been saved.":"You need at least 70%. Review and try again.")+'</span></div></div>'+
-   questions.map((q,i)=>'<p class="small"><b>'+(i+1)+'. '+(Number(values.get("q-"+i))===Number(q.correctIndex)?"Correct":"Review")+':</b> '+esc(q.explanation||"")+'</p>').join("");
+   questions.forEach((q,i)=>{const question=form.querySelectorAll(".quiz-generated-question")[i],selected=Number(values.get("q-"+i));question?.querySelectorAll(".quiz-option").forEach((option,j)=>{option.classList.toggle("is-correct",j===Number(q.correctIndex));option.classList.toggle("is-wrong",j===selected&&selected!==Number(q.correctIndex));});});
+   result.innerHTML='<div class="quiz-feedback-summary"><b>'+(passed?"Passed":"Try again")+' · '+score+'%</b></div>';
    try{
     if(isFinal){
      await persist({codingCourseFinalScore:score,codingCourseFinalPassed:passed});
@@ -210,6 +213,5 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
    toast("Your session PDF has been downloaded.");
   }catch(error){toast("Could not create the PDF: "+error.message);}
  });
- activateSession(PYTHON_SESSIONS[0].id);
  updateProgress();
 }
