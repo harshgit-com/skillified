@@ -22,7 +22,7 @@ function buildPrompt(body) {
   const skill = safeText(body.skill,80);
   const topic = safeText(body.topic,140);
   const requestedLanguage = safeText(body.language,40);
-  const language = LANGUAGES.has(requestedLanguage) ? requestedLanguage : (/^[\\p{L}][\\p{L}\\s-]{1,39}$/u.test(requestedLanguage) ? requestedLanguage : "English");
+  const language = LANGUAGES.has(requestedLanguage) ? requestedLanguage : (/^[A-Za-z][A-Za-z -]{1,39}$/.test(requestedLanguage) ? requestedLanguage : "English");
   const level = safeText(body.level,60) || "Beginner";
   const qualification = safeText(body.qualification,80);
   const goal = safeText(body.goal,100);
