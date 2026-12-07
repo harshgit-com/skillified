@@ -67,3 +67,17 @@ The API route uses the `jose` dependency to verify Firebase ID tokens against Go
 Serve this folder with a local web server (for example VS Code Live Server). ES modules and Firebase authentication do not work reliably when opening `index.html` directly as a `file://` URL.
 
 For local AI API testing, use `vercel dev` and configure the same environment variables in Vercel's Development environment. Do not commit `.env.local` or API keys.
+
+
+## Coding / Python session pilot
+
+The Coding / Programming path now has an initial English Python pilot:
+- Eight ordered sessions use timestamped links into the reviewed Python Full Course for Beginners video by Programming with Mosh.
+- Each session can generate and save original AI revision notes aligned to its topic, plus a separate browser Print → Save as PDF action for that session.
+- Each session has an AI-generated practice test. A score of 70% or higher records that session as complete in the learner profile.
+- The 20-question final assessment is shown as locked until all eight session tests are passed.
+- The revision notes are topic-aligned learning material, not a transcript or a claim that the AI has read the full video captions.
+- The current PDF action uses the browser print dialog; the learner must choose Save as PDF. It does not create a server-hosted PDF file.
+- This pilot applies only to Coding / Programming. Other skill paths retain the previous learning experience.
+
+The pilot still needs end-to-end testing on the deployed Vercel site with Firebase sign-in, Firestore profile writes and a configured GEMINI_API_KEY. Do not treat it as production-verified until those checks pass.
