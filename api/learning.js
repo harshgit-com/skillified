@@ -25,8 +25,11 @@ function buildPrompt(body) {
   const language = LANGUAGES.has(requestedLanguage) ? requestedLanguage : (/^[A-Za-z][A-Za-z -]{1,39}$/.test(requestedLanguage) ? requestedLanguage : "English");
   const level = safeText(body.level,60) || "Beginner";
   const qualification = safeText(body.qualification,80);
+  const standard = safeText(body.standard,80);
+  const currentStatus = safeText(body.currentStatus,80);
+  const englishLevel = safeText(body.englishLevel,40);
   const goal = safeText(body.goal,100);
-  const context = `Learner qualification: ${qualification}. Goal: ${goal}. Level: ${level}. Explain in ${language} (keep technical terms in English with translations where helpful).`;
+  const context = `Learner qualification: ${qualification}. Current status: ${currentStatus}. Current class/year: ${standard}. English comfort: ${englishLevel}. Goal: ${goal}. Level: ${level}. Explain in ${language}; adjust vocabulary and pace to the learner, and keep technical terms in English with translations where helpful.`;
   if (!SKILLS.has(skill) || !topic) throw new Error("Choose a valid Skillified skill and topic.");
   if (body.action === "lesson") {
     return {
