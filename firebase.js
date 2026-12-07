@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, updateProfile, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, sendPasswordResetEmail, updateProfile, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, collection, addDoc, serverTimestamp, query, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -14,6 +14,8 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
 
 function friendlyError(error) {
   const messages = {
@@ -38,6 +40,18 @@ export async function registerLearner({name,email,password,goal}) {
       uid:credential.user.uid,name,email,goal,role:"learner",visibility:"Private",
       createdAt:serverTimestamp(),updatedAt:serverTimestamp()
     });
+    return credential.user;
+  } catch(error) { throw friendlyError(error); }
+}
+
+export async function signInWithGoogle() {
+  try {
+    const credential=await signInWithPopup(auth,googleProvider);
+    const token=await credential.user.getIdTokenResult(true);
+    if(token.claims.admin===true){return credential.user;}
+    const profileRef=doc(db,"users",credential.user.uid);
+    const profileSnap=await getDoc(profileRef);
+    if(!profileSnap.exists()){await setDoc(profileRef,{uid:credential.user.uid,name:credential.user.displayName||"Learner",email:credential.user.email,photoURL:credential.user.photoURL||null,goal:"Student",role:"learner",visibility:"Private",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});}
     return credential.user;
   } catch(error) { throw friendlyError(error); }
 }
