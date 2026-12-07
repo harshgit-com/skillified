@@ -25,7 +25,7 @@ This build connects to Firebase project **skillified-b5a07**.
    - Environments: Production, Preview and Development as required.
 3. Redeploy after saving the environment variable. Vercel applies environment variable changes to new deployments only.
 4. The `/api/learning` serverless endpoint verifies the signed-in Firebase ID token before it sends a request to Gemini. The Gemini key is read only by the server and is never shipped to the browser.
-5. The API uses Gemini 2.5 Flash for original course roadmaps, lesson notes and practice quizzes. It does not copy YouTube transcripts or reproduce paid course material.
+5. The API uses Gemini 3.5 Flash-Lite for original course roadmaps, lesson notes and practice quizzes. It does not copy YouTube transcripts or reproduce paid course material.
 
 The API route uses the `jose` dependency to verify Firebase ID tokens against Google's public signing keys. No Firebase service-account private key is required for this endpoint.
 
