@@ -87,7 +87,7 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
   const pdf=event.target.closest(".guided-pdf");if(!pdf)return;
   const notes=pdf.closest(".coding-session-notes"),PDF=window.jspdf?.jsPDF;if(!notes||!PDF){toast("PDF generator is unavailable. Refresh and try again.");return;}
   try{const doc=new PDF({orientation:"portrait",unit:"mm",format:"a4"}),margin=17,width=doc.internal.pageSize.getWidth()-34,height=doc.internal.pageSize.getHeight();let y=20;
-   const add=(value,size=10,bold=false)=>{const t=String(value||"").replace(/[^\\x20-\\x7E]/g," ").replace(/\\s+/g," ").trim();if(!t)return;doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);const lines=doc.splitTextToSize(t,width);if(y+lines.length*5>height-18){doc.addPage();y=20;}doc.text(lines,margin,y);y+=lines.length*5+3;};
+   const add=(value,size=10,bold=false)=>{const t=String(value||"").replace(/[^\x20-\x7E]/g," ").replace(/\s+/g," ").trim();if(!t)return;doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);const lines=doc.splitTextToSize(t,width);if(y+lines.length*5>height-18){doc.addPage();y=20;}doc.text(lines,margin,y);y+=lines.length*5+3;};
    add("SKILLIFIED | REVISION NOTES",10,true);add(notes.querySelector("h3")?.textContent||"Course revision notes",17,true);
    notes.querySelectorAll("h4,p,li").forEach(el=>add(el.textContent,el.tagName==="H4"?12:10,el.tagName==="H4"));
    doc.save("Skillified_"+skill.id+"_session_revision_notes.pdf");toast("Session PDF downloaded.");
