@@ -2,6 +2,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 
 const PROJECT_ID = "skillified-b5a07";
 const JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
+const requestWindows = new Map();
 
 const SKILLS = new Set(["Digital Marketing","Graphic Design","MS Excel","Coding / Programming","AI Tools & Productivity","Video Editing"]);
 const LANGUAGES = new Set(["English","Hindi","Marathi","Gujarati","Other"]);
@@ -21,7 +22,7 @@ function buildPrompt(body) {
   const skill = safeText(body.skill,80);
   const topic = safeText(body.topic,140);
   const requestedLanguage = safeText(body.language,40);
-  const language = requestedLanguage === "Other" ? (safeText(body.otherLanguage,40) || "English") : (LANGUAGES.has(requestedLanguage) ? requestedLanguage : "English");
+  const language = LANGUAGES.has(requestedLanguage) ? requestedLanguage : (/^[\\p{L}][\\p{L}\\s-]{1,39}$/u.test(requestedLanguage) ? requestedLanguage : "English");
   const level = safeText(body.level,60) || "Beginner";
   const qualification = safeText(body.qualification,80);
   const goal = safeText(body.goal,100);
@@ -60,6 +61,12 @@ export default async function handler(req, res) {
       audience: PROJECT_ID
     });
     if (!payload.sub || payload.sub.length > 128) return send(res,401,{error:"Invalid learner session."});
+    const now=Date.now();
+    const window=requestWindows.get(payload.sub) || {start:now,count:0};
+    if(now-window.start>=60000){window.start=now;window.count=0;}
+    window.count+=1;
+    requestWindows.set(payload.sub,window);
+    if(window.count>12) return send(res,429,{error:"You have reached the short-term AI study limit. Please wait a minute and try again."});
   } catch {
     return send(res,401,{error:"Your sign-in session could not be verified. Please sign in again."});
   }
