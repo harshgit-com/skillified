@@ -34,7 +34,7 @@ export function onboardingPage(user,profile={}) {
       ${field("What are you currently doing?","currentStatus",["School student","College student","Working","Freelancing","Job seeking","Not currently studying"],true,profile.currentStatus||"")}
       <div class="field"><label for="on-standard">Current class / year (if applicable)</label><input id="on-standard" name="standard" placeholder="e.g. FY BSc, 12th, Final year, Not applicable" value="${escapeHTML(profile.standard||"")}"></div>
       ${field("Preferred study language","language",["English","Hindi","Marathi","Gujarati","Other"],true,profile.language||"")}
-      <div class="field"><label for="on-otherLanguage">If you selected Other, specify your language</label><input id="on-otherLanguage" name="otherLanguage" placeholder="e.g. Tamil, Bengali, Telugu" value="${escapeHTML(profile.otherLanguage||"")}"></div>
+      <div class="field"><label for="on-otherLanguage">If you selected Other, specify your language</label><input id="on-otherLanguage" name="otherLanguage" placeholder="e.g. Tamil, Bengali, Telugu" value="${escapeHTML(profile.otherLanguage||"")}" value="${escapeHTML(profile.otherLanguage||"")}"></div>
       ${field("How comfortable are you with English?","englishLevel",["Beginner","Intermediate","Fluent"],true,profile.englishLevel||"")}
       ${field("Your main goal","goal",["Get a job","Start freelancing","Improve current skills","Build a portfolio","Grow my business","Explore and discover"],true,profile.goal||"")}
     </div></div>
