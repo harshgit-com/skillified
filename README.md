@@ -84,5 +84,5 @@ The pilot still needs end-to-end testing on the deployed Vercel site with Fireba
 
 
 ## Python pilot follow-up fixes
-- Python sessions unlock in order: Session 1 is available first; each next session shows only its title and an animated lock until the previous session test is passed.
+- Python sessions unlock in order: Session 1 is available first; each next session shows only its title and an animated lock until the previous session test is passed. The sequential pilot uses a fresh progress field so any completion records from earlier testing cannot accidentally unlock every session.
 - Each session revision-notes panel includes a direct PDF download. The PDF contains that session's saved notes, course/session title and page numbering.
