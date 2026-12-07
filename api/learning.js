@@ -37,10 +37,12 @@ function buildPrompt(body) {
       prompt: `Create a complete concise study lesson for the skill "${skill}" on "${topic}". ${context} Include: title, learningObjectives (3), keyConcepts (4-6 with explanation), workedExample, stepByStep (4-7 steps), commonMistakes (3), practiceTask, recap (3 bullets), and quiz (3 MCQs with options and correctIndex). Tailor examples to the learner's level and goal. Return JSON only.`
     };
   }
-  if (body.action === "quiz") {
+  if (body.action === "quiz" || body.action === "finalQuiz") {
+    const finalAssessment = body.action === "finalQuiz";
+    const count = finalAssessment ? 20 : 8;
     return {
       system: "You are a careful assessment designer for Skillified. Write original questions that assess understanding, not trivia. Return only valid JSON.",
-      prompt: `Create 8 original multiple-choice practice questions for "${skill}" topic "${topic}". ${context} Vary difficulty: 3 easy, 3 medium, 2 challenging. Each question must have exactly 4 options, one correctIndex from 0 to 3, a concise explanation, and difficulty. Return JSON as {title, questions:[{question,options,correctIndex,explanation,difficulty}]}.`
+      prompt: "Create " + count + " original multiple-choice " + (finalAssessment ? "comprehensive final assessment" : "practice") + " questions for \"" + skill + "\" covering \"" + topic + "\". " + context + " " + (finalAssessment ? "Cover the complete beginner Python course: setup, first program, variables, strings, numbers, type conversion, comparisons, conditions, for loops, while loops, functions and arguments. Balance questions across all topics and include code-reading questions." : "Vary difficulty: 3 easy, 3 medium, 2 challenging.") + " Each question must have exactly 4 options, one correctIndex from 0 to 3, a concise explanation, and difficulty. Return JSON as {title, questions:[{question,options,correctIndex,explanation,difficulty}]}."
     };
   }
   if (body.action === "course") {
