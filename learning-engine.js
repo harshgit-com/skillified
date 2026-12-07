@@ -79,8 +79,9 @@ export function bindLearningEngine({user,profile,saveProfile,saveEnrollment,save
   });
 
   document.querySelectorAll(".engine-enrol").forEach(button=>button.addEventListener("click",async()=>{
-    const id=button.dataset.skill;button.disabled=true;button.textContent="Opening course…";go("skill/"+id);
-    saveEnrollment(id).then(()=>toast("Added to My learning.")).catch(err=>{toast(err.message||"Could not save your enrolment.");go("recommendations");});
+    const id=button.dataset.skill;button.disabled=true;button.textContent="Enrolling…";go("skill/"+id);
+    try{await saveEnrollment(id);toast("Added to My learning.");window.location.reload();}
+    catch(err){toast(err.message||"Could not save your enrolment.");go("recommendations");}
   }));
 
   async function generate(action,topic,container) {
