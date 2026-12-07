@@ -1,0 +1,89 @@
+const COURSES={
+ "digital-marketing":{video:"of4L9c2Fdoo",title:"Digital Marketing Full Course (2025)",creator:"Intellipaat",sessions:[["Marketing foundations",0],["Audience research",1943],["Content strategy",4308],["Social media planning",5722],["SEO essentials",15297],["Paid campaign basics",18153],["Analytics and reporting",20440],["Campaign challenge",36041]]},
+ "graphic-design":{video:"e_dv7GBHka8",title:"Graphic Design Full Course",creator:"Lets Uncover",sessions:[["Design principles",0],["Design fundamentals",98],["Composition and layout",394],["Colour theory",1043],["Typography",2039],["Canva design",2633],["Photoshop and creative tools",5520],["Branding and portfolio project",18944]]},
+ "excel":{video:"4hv6R3aUSjs",title:"MS Excel Full Course Basic to Advanced",creator:"Computer Tech Academy",sessions:[["Spreadsheet basics",0],["Cell references and formatting",114],["Data cleaning and organisation",638],["Filtering and data tools",1758],["Core formulas and functions",2789],["Logical functions",6262],["Lookup functions",7383],["Pivot tables and practical analysis",11473]]},
+ "ai-tools":{video:"YhRfgYH_AoU",title:"Prompt Engineering Full Course",creator:"The iScale",sessions:[["AI fundamentals",0],["How language models work",380],["Structured prompting",1175],["Practical prompting labs",1343],["Zero-shot and few-shot prompting",1726],["Reasoning and prompt frameworks",2152],["AI workflows and automation",3035],["Research and productivity project",3320]]},
+ "video-editing":{video:"KYoCofR2TYY",title:"CapCut Video Editing Tutorial for Beginners",creator:"Kevin Stratvert",sessions:[["Editing foundations and setup",0],["Timeline and interface",32],["Importing and organising media",106],["Cutting and trimming clips",257],["Clip properties and pacing",927],["Voice-over and audio",1454],["Music, effects and transitions",2661],["Captions, colour and export",3444]]}
+};
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const embed=(id,t)=>"https://www.youtube.com/embed/"+id+"?start="+t+"&rel=0&enablejsapi=1";
+const watch=(id,t)=>"https://www.youtube.com/watch?v="+id+"&t="+t+"s";
+function quizMarkup(data,title,total){
+ const qs=Array.isArray(data?.questions)?data.questions:[];
+ if(!qs.length)return '<p class="error-text">No questions were returned. Please try again.</p>';
+ return '<form class="study-notes guided-quiz"><h3>'+esc(data.title||title)+'</h3><p class="muted small">'+total+' questions · Pass mark 70% · Choose one answer for each question.</p>'+
+ qs.map((q,i)=>'<div class="quiz-generated-question"><b>'+(i+1)+'. '+esc(q.question)+'</b>'+q.options.map((o,j)=>'<label class="quiz-option"><input type="radio" name="q-'+i+'" value="'+j+'" required>'+esc(o)+'</label>').join("")+'</div>').join("")+
+ '<button class="btn btn-primary mt" type="submit">Submit test</button><div class="guided-result"></div></form>';
+}
+export function guidedCoursePage(skill,profile={}){
+ const course=COURSES[skill.id];if(!course)return '<div class="engine-page"><h1>Course coming soon</h1></div>';
+ const passed=new Set(profile.guidedCoursePassedSessions?.[skill.id]||[]);
+ const count=passed.size,active=course.sessions.findIndex((_,i)=>!passed.has(String(i)));
+ const cards=course.sessions.map(([name,start],i)=>{
+  const unlocked=i===0||passed.has(String(i-1)),done=passed.has(String(i));
+  return '<article id="guided-'+skill.id+'-'+i+'" class="module-card coding-session-card guided-card '+(unlocked?"":"coding-session-locked")+'" data-guided-card="'+i+'" data-session-locked="'+(!unlocked)+'"><div class="module-number">'+String(i+1).padStart(2,"0")+'</div><div class="module-main"><div class="coding-session-top"><div><h3>'+esc(name)+'</h3><p class="coding-session-summary">Session '+(i+1)+'</p></div><span class="pill '+(done?"":"pending")+' coding-session-status">'+(done?"Completed":unlocked?"Not completed":"Locked")+'</span></div>'+
+  '<div class="coding-session-content" '+(unlocked?"":"hidden")+'><div class="coding-video-wrap"><iframe loading="eager" src="'+(unlocked?embed(course.video,start):"about:blank")+'" data-video-src="'+embed(course.video,start)+'" title="'+esc(name)+'" allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'+
+  '<div class="coding-video-meta"><span>'+esc(course.title)+' · '+esc(course.creator)+'</span><a href="'+watch(course.video,start)+'" target="_blank" rel="noopener noreferrer">Open this lesson on YouTube ↗</a></div><div class="module-actions"><button class="btn btn-outline btn-sm guided-quiz-button" data-session="'+i+'">Practice test</button></div><div class="generated-material guided-quiz-target"></div></div>'+
+  (unlocked?"":'<div class="coding-lock-overlay"><div class="coding-lock-icon">🔒</div><b>Session locked</b><span>Pass the previous session test to unlock this lesson.</span></div>')+'</div></article>';
+ }).join("");
+ const allDone=count===course.sessions.length;
+ return '<div class="engine-page coding-course-page guided-course" data-skill="'+skill.id+'"><div class="engine-heading course-heading"><a class="text-link" href="#learning">← My learning</a><span class="eyebrow">Guided course · English video lessons</span><h1>'+esc(skill.name)+'</h1><p>'+esc(skill.desc)+' Watch the selected lesson, pass its practice test and unlock the next session.</p><div class="coding-course-summary"><div><b class="coding-progress-count">'+count+' / '+course.sessions.length+'</b><span>Sessions completed</span></div><div class="coding-progress-track"><span class="coding-progress-fill" style="width:'+Math.round(count/course.sessions.length*100)+'%"></span></div><span class="coding-final-status">'+(allDone?"Final assessment unlocked":"Final assessment locked")+'</span></div></div>'+
+ '<div class="coding-course-notice"><b>Selected English course</b><span>Each lesson opens directly at its relevant chapter in the selected YouTube course. No YouTube search results are shown.</span></div>'+
+ '<nav class="coding-session-jump" aria-label="Course session progress"><span>Course sessions</span>'+course.sessions.map((s,i)=>i===0||passed.has(String(i-1))?'<a href="#guided-'+skill.id+'-'+i+'" data-guided-jump="'+i+'">'+(i+1)+'</a>':'<span class="coding-session-jump-locked">'+(i+1)+' 🔒</span>').join("")+'</nav>'+
+ '<section class="module-list"><h2>Course sessions</h2>'+cards+'</section><section class="panel coding-final-panel"><div><span class="eyebrow">Course completion</span><h2>Final assessment</h2><p>Pass all eight session tests to unlock the final assessment.</p></div><button class="btn btn-primary guided-final-button" '+(allDone?"":"disabled")+'>Start final assessment</button><div id="guided-final-result"></div></section></div>';
+}
+export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,toast}){
+ const root=document.querySelector(".guided-course");if(!root)return;
+ const course=COURSES[skill.id];let learner={...profile},passed=new Set(learner.guidedCoursePassedSessions?.[skill.id]||[]);
+ const persist=async data=>{await saveProfile(data);learner={...learner,...data};};
+ const request=async(action,topic)=>{
+  const token=await user.getIdToken();
+  const res=await fetch("/api/learning",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action,skill:skill.name,topic,language:"English",level:learner.qualification||"Beginner",qualification:learner.qualification||"",standard:learner.standard||"",currentStatus:learner.currentStatus||"",englishLevel:learner.englishLevel||"",goal:learner.goal||""})});
+  const json=await res.json();if(!res.ok)throw new Error(json.error||"Could not create the test.");return json.result;
+ };
+ const progress=()=>{const n=passed.size;root.querySelector(".coding-progress-count").textContent=n+" / 8";root.querySelector(".coding-progress-fill").style.width=(n/8*100)+"%";root.querySelector(".coding-final-status").textContent=n===8?"Final assessment unlocked":"Final assessment locked";if(n===8)root.querySelector(".guided-final-button").disabled=false;};
+ const activate=i=>{
+  const card=root.querySelector('[data-guided-card="'+i+'"]');if(!card||card.dataset.sessionLocked==="true")return;
+  root.querySelectorAll(".guided-card iframe[data-video-src]").forEach(frame=>{if(frame.closest(".guided-card")!==card){try{frame.contentWindow?.postMessage(JSON.stringify({event:"command",func:"pauseVideo",args:[]}),"https://www.youtube.com");}catch(error){}}});
+  const frame=card.querySelector('iframe[data-video-src]');if(frame){const src=frame.dataset.videoSrc;frame.src=src+(src.includes("?")?"&":"?")+"autoplay=1&mute=1";}
+ };
+ const bindJumps=()=>root.querySelectorAll("[data-guided-jump]").forEach(a=>{if(a.dataset.bound)return;a.dataset.bound="1";a.addEventListener("click",()=>activate(Number(a.dataset.guidedJump)));});
+ const bindTest=(form,questions,index,final)=>{
+  if(!form)return;form.addEventListener("submit",async e=>{
+   e.preventDefault();const btn=form.querySelector('button[type="submit"]');if(btn.disabled)return;btn.disabled=true;
+   const values=new FormData(form),correct=questions.filter((q,i)=>Number(values.get("q-"+i))===Number(q.correctIndex)).length,score=Math.round(correct/questions.length*100),ok=score>=70;
+   questions.forEach((q,i)=>{const selected=Number(values.get("q-"+i));form.querySelectorAll(".quiz-generated-question")[i]?.querySelectorAll(".quiz-option").forEach((opt,j)=>{opt.classList.toggle("is-correct",j===Number(q.correctIndex));opt.classList.toggle("is-wrong",j===selected&&selected!==Number(q.correctIndex));});});
+   form.querySelector(".guided-result").innerHTML='<div class="quiz-feedback-summary"><b>'+(ok?"Passed":"Try again")+' · '+score+'%</b></div>';
+   try{
+    await saveAttempt?.({name:skill.name+(final?" · Final assessment":" · Session "+(index+1)),skillId:skill.id,score,date:new Date().toLocaleDateString()});
+    if(!final&&ok&&!passed.has(String(index))){
+     passed.add(String(index));await persist({guidedCoursePassedSessions:{...(learner.guidedCoursePassedSessions||{}),[skill.id]:Array.from(passed)}});
+     const current=root.querySelector('[data-guided-card="'+index+'"]');current.querySelector(".coding-session-status").textContent="Completed";
+     const next=root.querySelector('[data-guided-card="'+(index+1)+'"]');
+     if(next){next.dataset.sessionLocked="false";next.classList.remove("coding-session-locked");next.querySelector(".coding-session-content").hidden=false;next.querySelector(".coding-session-status").textContent="Not completed";next.querySelector(".coding-lock-overlay")?.remove();
+      const locked=Array.from(root.querySelector(".coding-session-jump").children).find(x=>x.classList.contains("coding-session-jump-locked")&&x.textContent.trim().startsWith(String(index+2)));
+      if(locked){const a=document.createElement("a");a.href="#guided-"+skill.id+"-"+(index+1);a.dataset.guidedJump=String(index+1);a.textContent=String(index+2);locked.replaceWith(a);bindJumps();}
+      requestAnimationFrame(()=>{activate(index+1);next.scrollIntoView({behavior:"smooth",block:"start"});});
+     }
+     progress();toast("Session passed. The next session is now unlocked.");
+    }else if(!ok)toast("You need 70% to pass. You can retry the test.");
+    if(final&&ok)toast("Final assessment passed.");
+   }catch(err){toast("Score shown, but progress could not sync: "+err.message);}
+   finally{btn.disabled=false;btn.textContent="Submit test again";}
+  });
+ };
+ bindJumps();
+ root.querySelectorAll(".guided-quiz-button").forEach(btn=>btn.addEventListener("click",async()=>{
+  const i=Number(btn.dataset.session),target=btn.closest(".guided-card").querySelector(".guided-quiz-target");btn.disabled=true;btn.textContent="Preparing test…";
+  try{const data=await request("quiz",course.sessions[i][0]);target.innerHTML=quizMarkup(data,course.sessions[i][0]+" practice test",8);bindTest(target.querySelector(".guided-quiz"),data.questions,i,false);}
+  catch(err){target.innerHTML='<p class="error-text">'+esc(err.message)+'</p>';}
+  finally{btn.disabled=false;btn.textContent="Practice test";}
+ }));
+ root.querySelector(".guided-final-button").addEventListener("click",async e=>{
+  const btn=e.currentTarget;if(passed.size!==8)return;btn.disabled=true;btn.textContent="Preparing final test…";
+  try{const data=await request("finalQuiz",skill.name+" complete course final assessment");const target=root.querySelector("#guided-final-result");target.innerHTML=quizMarkup(data,skill.name+" final assessment",20);bindTest(target.querySelector(".guided-quiz"),data.questions,null,true);}
+  catch(err){toast(err.message||"Could not prepare the final test.");}
+  finally{btn.disabled=false;btn.textContent="Start final assessment";}
+ });
+ progress();
+}
