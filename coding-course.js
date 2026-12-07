@@ -42,7 +42,7 @@ export function codingCoursePage(skill,profile={}){
   return '<article id="session-'+s.id+'" class="module-card coding-session-card '+(unlocked?"":"coding-session-locked")+'" data-session-card="'+s.id+'" data-session-locked="'+(!unlocked)+'"><div class="module-number">'+String(i+1).padStart(2,"0")+'</div><div class="module-main">'+
   '<div class="coding-session-top"><div><h3>'+esc(s.title)+'</h3><p class="coding-session-summary">'+esc(s.summary)+'</p></div><span class="pill '+(done?"":"pending")+' coding-session-status">'+(done?"Completed":unlocked?"Not completed":"Locked")+'</span></div>'+
   '<div class="coding-session-content" '+(unlocked?"":"hidden")+'>'+
-  '<div class="coding-video-wrap"><iframe loading="lazy" src="about:blank" data-video-src="'+embedURL(s.start)+'" title="'+esc(s.title)+' — '+VIDEO_TITLE+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'+
+  '<div class="coding-video-wrap"><iframe loading="lazy" src="about:blank" data-video-src="'+embedURL(s.start)+'" title="'+esc(s.title)+' — '+VIDEO_TITLE+'" allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'+
   '<div class="coding-video-meta"><span>'+VIDEO_TITLE+' · '+VIDEO_CHANNEL+'</span><a href="'+watchURL(s.start)+'" target="_blank" rel="noopener noreferrer">Open this lesson on YouTube ↗</a></div>'+
   '<div class="module-actions"><button class="btn btn-outline btn-sm coding-generate-notes" data-session="'+s.id+'">'+(notes[s.id]?"Refresh revision notes":"Create revision notes")+'</button><button class="btn btn-outline btn-sm coding-generate-quiz" data-session="'+s.id+'">Practice test</button></div>'+
   '<div class="generated-material coding-session-material" data-material="'+s.id+'">'+(notes[s.id]?renderNotes(notes[s.id],s):"")+'</div><div class="generated-material coding-session-quiz" data-quiz="'+s.id+'"></div></div>'+
@@ -78,12 +78,12 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
   const card=document.querySelector('[data-session-card="'+sessionId+'"]');
   if(!card||card.dataset.sessionLocked==="true")return;
   const frame=card.querySelector("iframe[data-video-src]");
-  if(frame){const source=frame.dataset.videoSrc;frame.src=source+(source.includes("?")?"&":"?")+"autoplay=1";}
+  if(frame){const source=frame.dataset.videoSrc;frame.src=source+(source.includes("?")?"&":"?")+"autoplay=1&mute=1";}
  };
- const bindSessionLinks=()=>document.querySelectorAll(".coding-session-jump a").forEach(link=>link.addEventListener("click",()=>{
+ const bindSessionLinks=()=>document.querySelectorAll(".coding-session-jump a").forEach(link=>{if(link.dataset.videoBound==="true")return;link.dataset.videoBound="true";link.addEventListener("click",()=>{
   const sessionId=link.getAttribute("href")?.slice("#session-".length);
   if(sessionId)activateSession(sessionId);
- }));
+ });});
  const unlockNextSession=passedId=>{
   const index=PYTHON_SESSIONS.findIndex(s=>s.id===passedId),next=PYTHON_SESSIONS[index+1];
   if(!next)return;
