@@ -1,6 +1,6 @@
 import { auth, updateLearnerProfile, loadLearnerData } from "./firebase.js";
 
-const LANGUAGES = ["English","Hinglish","Hindi","Marathi","Gujarati","Tamil","Telugu","Bengali","Other"];
+const LANGUAGES = ["English","Hinglish"];
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let activeForm = null;
 
@@ -14,10 +14,9 @@ async function enhanceProfile() {
   const fields = document.createElement("div");
   fields.innerHTML = `
     <div class="field"><label for="profile-language">Preferred learning video language</label>
-      <select id="profile-language" name="language">${LANGUAGES.map(x=>`<option value="${escapeHTML(x)}" ${(profile.language||"English")===x?"selected":""}>${escapeHTML(x)}</option>`).join("")}</select>
+      <select id="profile-language" name="language">${LANGUAGES.map(x=>`<option value="${escapeHTML(x)}" ${(LANGUAGES.includes(profile.language)?profile.language:"English")===x?"selected":""}>${escapeHTML(x)}</option>`).join("")}</select>
       <span class="field-hint">Your lessons and study resources will use this language preference.</span>
     </div>
-    <div class="field"><label for="profile-other-language">Other language (if selected)</label><input id="profile-other-language" name="otherLanguage" value="${escapeHTML(profile.otherLanguage||"")}" placeholder="e.g. Kannada, Urdu"></div>
     <div class="field"><label for="profile-english-level">English comfort</label><select id="profile-english-level" name="englishLevel">${["Beginner","Intermediate","Fluent"].map(x=>`<option ${(profile.englishLevel||"Intermediate")===x?"selected":""}>${x}</option>`).join("")}</select></div>
     <div class="field"><label for="profile-qualification">Highest qualification</label><select id="profile-qualification" name="qualification">${["Below 10th","10th","12th","Diploma","Undergraduate","Graduate","Postgraduate","Other"].map(x=>`<option ${(profile.qualification||"")===x?"selected":""}>${x}</option>`).join("")}</select></div>
     <div class="field"><label for="profile-standard">Current class / year</label><input id="profile-standard" name="standard" value="${escapeHTML(profile.standard||"")}" placeholder="e.g. FY BSc, 12th"></div>

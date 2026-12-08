@@ -8,7 +8,7 @@ const COURSES={
  "video-editing":{video:"KYoCofR2TYY",title:"CapCut Video Editing Tutorial for Beginners",creator:"Kevin Stratvert",sessions:[["Editing foundations and setup",0],["Timeline and interface",32],["Importing and organising media",106],["Cutting and trimming clips",257],["Clip properties and pacing",927],["Voice-over and audio",1454],["Music, effects and transitions",2661],["Captions, colour and export",3444]]}
 };
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const VIDEO_LANGUAGES=["English","Hinglish","Hindi","Marathi","Gujarati","Tamil","Telugu","Bengali"];
+const VIDEO_LANGUAGES=["English","Hinglish"];
 const embed=(id,t)=>"https://www.youtube.com/embed/"+id+"?start="+t+"&rel=0&enablejsapi=1";
 const watch=(id,t)=>"https://www.youtube.com/watch?v="+id+"&t="+t+"s";
 function renderNotes(data,title){
@@ -26,7 +26,7 @@ export function guidedCoursePage(skill,profile={}){
  const course=COURSES[skill.id];if(!course)return '<div class="engine-page"><h1>Course coming soon</h1></div>';
  const sessions=course.sessions.slice(0,3);
  const passed=new Set((profile.guidedCoursePassedSessions?.[skill.id]||[]).filter(x=>["0","1","2"].includes(String(x))));
- const studyLanguage=profile.language==="Other"?(profile.otherLanguage||"Other"):(profile.language||"English");const savedNotes=profile.guidedCourseNotes?.[skill.id]||{};
+ const studyLanguage=["English","Hinglish"].includes(profile.language)?profile.language:"English";const savedNotes=profile.guidedCourseNotes?.[skill.id]||{};
  const count=passed.size,active=sessions.findIndex((_,i)=>!passed.has(String(i)));
  const cards=sessions.map(([name,start],i)=>{
   const unlocked=i===0||passed.has(String(i-1)),done=passed.has(String(i));
@@ -50,7 +50,7 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
   const res=await fetch("/api/learning",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action,skill:skill.name,topic,language,level:learner.qualification||"Beginner",qualification:learner.qualification||"",standard:learner.standard||"",currentStatus:learner.currentStatus||"",englishLevel:learner.englishLevel||"",goal:learner.goal||""})});
   const json=await res.json();if(!res.ok)throw new Error(json.error||"Could not create the test.");return json.result;
  };
- let language=learner.language==="Other"?(learner.otherLanguage||"Other"):(learner.language||"English");
+ let language=["English","Hinglish"].includes(learner.language)?learner.language:"English";
  const loadLessonVideo=async(index,{force=false}={})=>{
   const card=root.querySelector('[data-guided-card="'+index+'"]');if(!card||card.dataset.sessionLocked==="true")return false;
   const frame=card.querySelector("iframe[data-video-src]"),meta=card.querySelector(".coding-video-meta span");
@@ -117,7 +117,7 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
   const selected=languageSelect.value;
   try{
    await persist({language:selected});
-   language=selected==="Other"?(learner.otherLanguage||"Other"):selected;
+   language=selected;
    const label=root.querySelector(".current-study-language");if(label)label.textContent=language;
    languageSelect.disabled=true;
    let updated=0,kept=0;
