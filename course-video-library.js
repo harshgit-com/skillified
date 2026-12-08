@@ -38,7 +38,7 @@ export const DIGITAL_MARKETING_LANGUAGE_RESOURCES = {
  Hindi: {externalUrl:"https://sikhami.com/course/gAFdGfcE1DEcdVga4P8G",title:"Digital Marketing Full Course in Hindi",channel:"WsCube Tech",note:"Free course built from the creator's public YouTube playlist."},
  Marathi: {externalUrl:"https://yunova.in/skills/digital-marketing/marathi",title:"Digital Marketing in Marathi",channel:"YUNOVA",note:"Curated Marathi video lessons."},
  Gujarati: {externalUrl:"https://yunova.in/skills/digital-marketing/gujarati",title:"Digital Marketing in Gujarati",channel:"YUNOVA",note:"Curated Gujarati video lessons."},
- Tamil: {videoId:"8-ySmWaIH54",title:"Digital Marketing Full Course in Tamil",channel:"Simplified E-learning",startSeconds:[268,519?0:867,23945]},
+ Tamil: {videoId:"8-ySmWaIH54",title:"Digital Marketing Full Course in Tamil",channel:"Simplified E-learning",startSeconds:[268,52000,23945]},
  Telugu: {videoId:"rVaYVF_DEwo",title:"Digital Marketing Full Course in Telugu",channel:"ODMT Telugu",startSeconds:[0,7480,23940]},
  Bengali: {externalUrl:"https://yunova.in/skills/digital-marketing/bengali",title:"Digital Marketing in Bengali",channel:"YUNOVA",note:"Curated Bengali video lessons."}
 };
