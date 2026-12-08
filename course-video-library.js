@@ -31,3 +31,14 @@ export function lessonOptions(courseId){
  const course=COURSE_VIDEO_CATALOG.find(item=>item.id===courseId);
  return course?course.modules.flatMap((module,moduleIndex)=>module.lessons.map((title,lessonIndex)=>({id:course.id==="coding"?"py-0"+(moduleIndex*3+lessonIndex+1):String(moduleIndex*3+lessonIndex),title,module:module.name}))):[];
 }
+
+export const DIGITAL_MARKETING_LANGUAGE_RESOURCES = {
+ English: {videoId:"of4L9c2Fdoo",title:"Digital Marketing Full Course",channel:"Intellipaat",startSeconds:[0,1943,5722]},
+ Hinglish: {externalUrl:"https://www.youtube.com/results?search_query=digital+marketing+full+course+hinglish",title:"Digital Marketing lessons in Hinglish",channel:"YouTube",note:"A verified full Hinglish playlist was not found; this opens matching YouTube results instead of mislabelling a Hindi course."},
+ Hindi: {externalUrl:"https://sikhami.com/course/gAFdGfcE1DEcdVga4P8G",title:"Digital Marketing Full Course in Hindi",channel:"WsCube Tech",note:"Free course built from the creator's public YouTube playlist."},
+ Marathi: {externalUrl:"https://yunova.in/skills/digital-marketing/marathi",title:"Digital Marketing in Marathi",channel:"YUNOVA",note:"Curated Marathi video lessons."},
+ Gujarati: {externalUrl:"https://yunova.in/skills/digital-marketing/gujarati",title:"Digital Marketing in Gujarati",channel:"YUNOVA",note:"Curated Gujarati video lessons."},
+ Tamil: {videoId:"8-ySmWaIH54",title:"Digital Marketing Full Course in Tamil",channel:"Simplified E-learning",startSeconds:[268,52000,23945]},
+ Telugu: {videoId:"ZkScfJLBbQs",title:"Digital Marketing Full Course in Telugu",channel:"ODMT Telugu",startSeconds:[0,0,0]},
+ Bengali: {externalUrl:"https://yunova.in/skills/digital-marketing/bengali",title:"Digital Marketing in Bengali",channel:"YUNOVA",note:"Curated Bengali video lessons."}
+};

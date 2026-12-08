@@ -37,7 +37,7 @@ export function guidedCoursePage(skill,profile={}){
  }).join("");
  const allDone=count===sessions.length;
  return '<div class="engine-page coding-course-page guided-course" data-skill="'+skill.id+'"><div class="engine-heading course-heading"><a class="text-link" href="#learning">← My learning</a><span class="eyebrow">Guided course · '+esc(studyLanguage)+' video options</span><h1>'+esc(skill.name)+'</h1><p>'+esc(skill.desc)+' Watch the selected lesson, pass its practice test and unlock the next session.</p><div class="coding-course-summary"><div><b class="coding-progress-count">'+count+' / '+sessions.length+'</b><span>Sessions completed</span></div><div class="coding-progress-track"><span class="coding-progress-fill" style="width:'+Math.round(count/sessions.length*100)+'%"></span></div><span class="coding-final-status">'+(allDone?"Final assessment unlocked":"Final assessment locked")+'</span></div></div>'+
- '<div class="coding-course-notice"><b>Your study language: <span class="current-study-language">'+esc(studyLanguage)+'</span></b><label class="field-hint" for="guided-video-language">Change lesson video language</label><select id="guided-video-language" data-course-language>'+VIDEO_LANGUAGES.map(x=>'<option value="'+esc(x)+'" '+(studyLanguage===x?'selected':'')+'>'+esc(x)+'</option>').join("")+'</select><span>Only centrally approved videos are shown. If a language is unavailable, the lesson stays unavailable rather than showing a different language.</span></div>'+
+ '<div class="coding-course-notice"><b>Your study language: <span class="current-study-language">'+esc(studyLanguage)+'</span></b><label class="field-hint" for="guided-video-language">Change lesson video language</label><select id="guided-video-language" data-course-language>'+VIDEO_LANGUAGES.map(x=>'<option value="'+esc(x)+'" '+(studyLanguage===x?'selected':'')+'>'+esc(x)+'</option>').join("")+'</select><span>Curated course resources are selected for each language. External course links open in a new tab.</span></div>'+
  '<nav class="coding-session-jump" aria-label="Course session progress"><span>Course sessions</span>'+sessions.map((s,i)=>i===0||passed.has(String(i-1))?'<a href="#guided-'+skill.id+'-'+i+'" data-guided-jump="'+i+'">'+(i+1)+'</a>':'<span class="coding-session-jump-locked">'+(i+1)+' 🔒</span>').join("")+'</nav>'+
  '<section class="module-list"><h2>Course sessions</h2>'+cards+'</section><section class="panel coding-final-panel"><div><span class="eyebrow">Course completion</span><h2>Final assessment</h2><p>Pass all three lesson tests in this module to unlock the final assessment.</p></div><button class="btn btn-primary guided-final-button" '+(allDone?"":"disabled")+'>Start final assessment</button><div id="guided-final-result"></div></section></div>';
 }
@@ -59,11 +59,19 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
   if(meta)meta.textContent="Checking approved "+language+" lesson…";
   try{
    const approved=await getApprovedCourseVideo(skill.id,String(index),language);
-   if(!approved)throw new Error("No approved "+language+" video is available for this lesson yet.");
-   const embedUrl="https://www.youtube.com/embed/"+approved.videoId+"?start="+(approved.startSeconds||0)+"&rel=0";
-   frame.dataset.videoSrc=embedUrl;frame.dataset.videoId=approved.videoId;frame.src=embedUrl;frame.dataset.videoLoaded="true";
-   if(meta)meta.textContent=approved.title+(approved.channel?" · "+approved.channel:"");
-   const link=card.querySelector(".coding-video-meta a");if(link){link.href="https://www.youtube.com/watch?v="+approved.videoId;link.hidden=false;link.textContent="Open this lesson on YouTube ↗";}
+   if(!approved)throw new Error("No curated "+language+" resource is available for this lesson yet.");
+   const link=card.querySelector(".coding-video-meta a");
+   if(approved.externalUrl){
+    frame.removeAttribute("src");frame.hidden=true;
+    if(meta)meta.textContent=approved.title+(approved.channel?" · "+approved.channel:"")+(approved.note?" — "+approved.note:"");
+    if(link){link.href=approved.externalUrl;link.hidden=false;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open curated "+language+" course ↗";}
+   } else {
+    frame.hidden=false;
+    const embedUrl="https://www.youtube.com/embed/"+approved.videoId+"?start="+(approved.startSeconds||0)+"&rel=0";
+    frame.dataset.videoSrc=embedUrl;frame.dataset.videoId=approved.videoId;frame.src=embedUrl;frame.dataset.videoLoaded="true";
+    if(meta)meta.textContent=approved.title+(approved.channel?" · "+approved.channel:"");
+    if(link){link.href="https://www.youtube.com/watch?v="+approved.videoId+"&t="+(approved.startSeconds||0)+"s";link.hidden=false;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open this lesson on YouTube ↗";}
+   }
    return true;
   }catch(error){
    frame.removeAttribute("src");frame.dataset.videoLoaded="false";
@@ -119,9 +127,9 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
      if(await loadLessonVideo(i,{force:true}))updated++;else kept++;
     }
    }
-   if(kept===0)toast("Lesson videos updated for "+language+".");
-   else if(updated>0)toast(updated+" video(s) updated. "+kept+" kept the previous/recommended lesson.");
-   else toast("No videos changed. Previous/recommended lessons were kept. Check the message under each player.");
+   if(kept===0)toast("Course resources updated for "+language+".");
+   else if(updated>0)toast(updated+" resource(s) updated. "+kept+" lesson(s) are unavailable in this language.");
+   else toast("No curated resources are available for "+language+". Check the message under each lesson.");
   }catch(error){toast("Could not save language preference: "+error.message);}
   finally{languageSelect.disabled=false;}
  });
