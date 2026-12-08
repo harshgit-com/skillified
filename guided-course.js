@@ -66,6 +66,7 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
    return true;
   }catch(error){
    frame.removeAttribute("src");frame.dataset.videoLoaded="false";
+   const link=card.querySelector(".coding-video-meta a");if(link)link.hidden=true;
    if(meta)meta.textContent=error.message;
    return false;
   }finally{frame.dataset.videoLoading="false";}
