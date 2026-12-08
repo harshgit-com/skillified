@@ -7,6 +7,7 @@ const COURSES={
  "video-editing":{video:"KYoCofR2TYY",title:"CapCut Video Editing Tutorial for Beginners",creator:"Kevin Stratvert",sessions:[["Editing foundations and setup",0],["Timeline and interface",32],["Importing and organising media",106],["Cutting and trimming clips",257],["Clip properties and pacing",927],["Voice-over and audio",1454],["Music, effects and transitions",2661],["Captions, colour and export",3444]]}
 };
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const VIDEO_LANGUAGES=["English","Hinglish","Hindi","Marathi","Gujarati","Tamil","Telugu","Bengali","Other"];
 const embed=(id,t)=>"https://www.youtube.com/embed/"+id+"?start="+t+"&rel=0&enablejsapi=1";
 const watch=(id,t)=>"https://www.youtube.com/watch?v="+id+"&t="+t+"s";
 function renderNotes(data,title){
@@ -28,13 +29,13 @@ export function guidedCoursePage(skill,profile={}){
  const cards=course.sessions.map(([name,start],i)=>{
   const unlocked=i===0||passed.has(String(i-1)),done=passed.has(String(i));
   return '<article id="guided-'+skill.id+'-'+i+'" class="module-card coding-session-card guided-card '+(unlocked?"":"coding-session-locked")+'" data-guided-card="'+i+'" data-session-locked="'+(!unlocked)+'"><div class="module-number">'+String(i+1).padStart(2,"0")+'</div><div class="module-main"><div class="coding-session-top"><div><h3>'+esc(name)+'</h3><p class="coding-session-summary">Session '+(i+1)+'</p></div><span class="pill '+(done?"":"pending")+' coding-session-status">'+(done?"Completed":unlocked?"Not completed":"Locked")+'</span></div>'+
-  '<div class="coding-session-content" '+(unlocked?"":"hidden")+'><div class="coding-video-wrap"><iframe loading="eager" src="'+(unlocked?embed(course.video,start):"about:blank")+'" data-video-src="'+embed(course.video,start)+'" title="'+esc(name)+'" allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'+
+  '<div class="coding-session-content" '+(unlocked?"":"hidden")+'><div class="coding-video-wrap"><iframe loading="eager" src="'+"about:blank"+'" data-video-src="'+embed(course.video,start)+'" title="'+esc(name)+'" allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'+
   '<div class="coding-video-meta"><span>'+esc(course.title)+' · '+esc(course.creator)+'</span><a href="'+watch(course.video,start)+'" target="_blank" rel="noopener noreferrer">Open this lesson on YouTube ↗</a></div><div class="language-video-choice"><span>Prefer '+esc(studyLanguage)+'? </span><a href="https://www.youtube.com/results?search_query='+encodeURIComponent(skill.name+' '+name+' tutorial '+studyLanguage)+'" target="_blank" rel="noopener noreferrer">Find '+esc(studyLanguage)+' version ↗</a></div><div class="module-actions"><button class="btn btn-outline btn-sm guided-notes-button" data-session="'+i+'">'+(savedNotes[String(i)]?"Refresh revision notes":"Create revision notes")+'</button><button class="btn btn-outline btn-sm guided-quiz-button" data-session="'+i+'">Practice test</button></div><div class="generated-material guided-notes-target">'+(savedNotes[String(i)]?renderNotes(savedNotes[String(i)],name):"")+'</div><div class="generated-material guided-quiz-target"></div></div>'+
   (unlocked?"":'<div class="coding-lock-overlay"><div class="coding-lock-icon">🔒</div><b>Session locked</b><span>Pass the previous session test to unlock this lesson.</span></div>')+'</div></article>';
  }).join("");
  const allDone=count===course.sessions.length;
  return '<div class="engine-page coding-course-page guided-course" data-skill="'+skill.id+'"><div class="engine-heading course-heading"><a class="text-link" href="#learning">← My learning</a><span class="eyebrow">Guided course · '+esc(studyLanguage)+' video options</span><h1>'+esc(skill.name)+'</h1><p>'+esc(skill.desc)+' Watch the selected lesson, pass its practice test and unlock the next session.</p><div class="coding-course-summary"><div><b class="coding-progress-count">'+count+' / '+course.sessions.length+'</b><span>Sessions completed</span></div><div class="coding-progress-track"><span class="coding-progress-fill" style="width:'+Math.round(count/course.sessions.length*100)+'%"></span></div><span class="coding-final-status">'+(allDone?"Final assessment unlocked":"Final assessment locked")+'</span></div></div>'+
- '<div class="coding-course-notice"><b>Your study language: '+esc(studyLanguage)+'</b><span>The selected course is in English. Each session also offers a separate '+esc(studyLanguage)+' video search, so you can choose a lesson in the language you understand best.</span></div>'+
+ '<div class="coding-course-notice"><b>Your study language: <span class="current-study-language">'+esc(studyLanguage)+'</span></b><label class="field-hint" for="guided-video-language">Change lesson video language</label><select id="guided-video-language" data-course-language>'+VIDEO_LANGUAGES.map(x=>'<option value="'+esc(x)+'" '+(studyLanguage===x?'selected':'')+'>'+esc(x)+'</option>').join("")+'</select><span>Skillified will search for a matching lesson in this language. Video language is based on YouTube search metadata and may not always match spoken audio.</span></div>'+
  '<nav class="coding-session-jump" aria-label="Course session progress"><span>Course sessions</span>'+course.sessions.map((s,i)=>i===0||passed.has(String(i-1))?'<a href="#guided-'+skill.id+'-'+i+'" data-guided-jump="'+i+'">'+(i+1)+'</a>':'<span class="coding-session-jump-locked">'+(i+1)+' 🔒</span>').join("")+'</nav>'+
  '<section class="module-list"><h2>Course sessions</h2>'+cards+'</section><section class="panel coding-final-panel"><div><span class="eyebrow">Course completion</span><h2>Final assessment</h2><p>Pass all eight session tests to unlock the final assessment.</p></div><button class="btn btn-primary guided-final-button" '+(allDone?"":"disabled")+'>Start final assessment</button><div id="guided-final-result"></div></section></div>';
 }
@@ -47,11 +48,11 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
   const res=await fetch("/api/learning",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action,skill:skill.name,topic,language,level:learner.qualification||"Beginner",qualification:learner.qualification||"",standard:learner.standard||"",currentStatus:learner.currentStatus||"",englishLevel:learner.englishLevel||"",goal:learner.goal||""})});
   const json=await res.json();if(!res.ok)throw new Error(json.error||"Could not create the test.");return json.result;
  };
- const language=learner.language==="Other"?(learner.otherLanguage||"English"):(learner.language||"English");
- const loadLessonVideo=async(index)=>{
+ let language=learner.language==="Other"?(learner.otherLanguage||"Other"):(learner.language||"English");
+ const loadLessonVideo=async(index,{force=false}={})=>{
   const card=root.querySelector('[data-guided-card="'+index+'"]');if(!card||card.dataset.sessionLocked==="true")return;
   const frame=card.querySelector("iframe[data-video-src]"),meta=card.querySelector(".coding-video-meta span");
-  if(!frame||frame.dataset.videoLoaded==="true"||frame.dataset.videoLoading==="true")return;
+  if(!frame||(!force&&frame.dataset.videoLoaded==="true"))return;if(frame.dataset.videoLoading==="true"){if(!force)return;for(let attempt=0;attempt<40&&frame.dataset.videoLoading==="true";attempt++)await new Promise(resolve=>setTimeout(resolve,100));if(frame.dataset.videoLoading==="true")return;}
   frame.dataset.videoLoading="true";if(meta)meta.textContent="Finding a "+language+" lesson…";
   try{
    const token=await user.getIdToken(),topic=course.sessions[index][0];
@@ -60,14 +61,14 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
    frame.dataset.videoSrc=data.video.embedUrl;frame.src=data.video.embedUrl;frame.dataset.videoLoaded="true";
    if(meta)meta.textContent=data.video.title+" · "+data.video.channel;
    const link=card.querySelector(".coding-video-meta a");if(link){link.href=data.video.url;link.textContent="Open this lesson on YouTube ↗";}
-  }catch(error){if(meta)meta.textContent=error.message;frame.removeAttribute("src");}
+  }catch(error){if(meta)meta.textContent="Could not load a "+language+" lesson: "+error.message;frame.src="about:blank";frame.dataset.videoLoaded="false";}
   finally{frame.dataset.videoLoading="false";}
  };
  const progress=()=>{const n=passed.size;root.querySelector(".coding-progress-count").textContent=n+" / 8";root.querySelector(".coding-progress-fill").style.width=(n/8*100)+"%";root.querySelector(".coding-final-status").textContent=n===8?"Final assessment unlocked":"Final assessment locked";if(n===8)root.querySelector(".guided-final-button").disabled=false;};
  const activate=i=>{
   const card=root.querySelector('[data-guided-card="'+i+'"]');if(!card||card.dataset.sessionLocked==="true")return;
   root.querySelectorAll(".guided-card iframe[data-video-src]").forEach(frame=>{if(frame.closest(".guided-card")!==card){try{frame.contentWindow?.postMessage(JSON.stringify({event:"command",func:"pauseVideo",args:[]}),"https://www.youtube.com");}catch(error){}}});
-  const frame=card.querySelector('iframe[data-video-src]');if(frame){loadLessonVideo(i).then(()=>{if(frame.dataset.videoLoaded==="true")frame.src=frame.dataset.videoSrc+"?autoplay=1&mute=1";});}
+  const frame=card.querySelector('iframe[data-video-src]');if(frame){loadLessonVideo(i).then(()=>{if(frame.dataset.videoLoaded==="true")frame.src=frame.dataset.videoSrc+(frame.dataset.videoSrc.includes("?")?"&":"?")+"autoplay=1&mute=1";});}
  };
  const bindJumps=()=>root.querySelectorAll("[data-guided-jump]").forEach(a=>{if(a.dataset.bound)return;a.dataset.bound="1";a.addEventListener("click",()=>activate(Number(a.dataset.guidedJump)));});
  const bindTest=(form,questions,index,final)=>{
@@ -95,6 +96,28 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
   });
  };
  bindJumps();
+ const languageSelect=root.querySelector("[data-course-language]");
+ languageSelect?.addEventListener("change",async()=>{
+  const selected=languageSelect.value;
+  try{
+   await persist({language:selected});
+   language=selected==="Other"?(learner.otherLanguage||"Other"):selected;
+   const label=root.querySelector(".current-study-language");if(label)label.textContent=language;
+   languageSelect.disabled=true;
+   for(let i=0;i<course.sessions.length;i++){
+    const card=root.querySelector('[data-guided-card="'+i+'"]');
+    if(card&&card.dataset.sessionLocked!=="true")await loadLessonVideo(i,{force:true});
+   }
+   toast("Lesson videos updated for "+language+".");
+  }catch(error){toast("Could not save language preference: "+error.message);}
+  finally{languageSelect.disabled=false;}
+ });
+ if("IntersectionObserver" in window){
+  const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
+   if(entry.isIntersecting){const index=Number(entry.target.dataset.guidedCard);loadLessonVideo(index);observer.unobserve(entry.target);}
+  }),{rootMargin:"250px"});
+  root.querySelectorAll(".guided-card").forEach(card=>observer.observe(card));
+ }
  loadLessonVideo(0);
  root.querySelectorAll(".guided-notes-button").forEach(btn=>btn.addEventListener("click",async()=>{
   const i=Number(btn.dataset.session),card=btn.closest(".guided-card"),target=card.querySelector(".guided-notes-target");btn.disabled=true;btn.textContent="Creating notes…";
