@@ -44,6 +44,16 @@ export async function registerLearner({name,email,password,goal}) {
   } catch(error) { throw friendlyError(error); }
 }
 
+export async function signInAdminWithGoogle() {
+  try {
+    const credential=await signInWithPopup(auth,googleProvider);
+    const email=String(credential.user.email||"").toLowerCase();
+    const token=await credential.user.getIdTokenResult(true);
+    if(email!=="thecoder531@gmail.com"||token.claims.admin!==true){await signOut(auth);throw new Error(email!=="thecoder531@gmail.com"?"Only the approved administrator Google account can access this area.":"This Google account is not yet enabled as an administrator. The project owner must grant it the admin permission.");}
+    return credential.user;
+  } catch(error) { throw friendlyError(error); }
+}
+
 export async function signInWithGoogle() {
   try {
     const credential=await signInWithPopup(auth,googleProvider);
@@ -67,6 +77,7 @@ export async function signInLearner(email,password) {
 
 export async function signInAdmin(email,password) {
   try {
+    if(String(email||"").trim().toLowerCase()!=="thecoder531@gmail.com")throw new Error("Administrator access is restricted to the approved Google account.");
     const credential=await signInWithEmailAndPassword(auth,email,password);
     const token=await credential.user.getIdTokenResult(true);
     if(token.claims.admin!==true){await signOut(auth);throw new Error("This account does not have administrator permission. Ask the project owner to grant the admin custom claim.");}
