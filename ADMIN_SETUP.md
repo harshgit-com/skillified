@@ -1,29 +1,23 @@
-# Skillified administrator setup
+# Skillified administrator access
 
-The administrator login is restricted to **thecoder531@gmail.com**. The site checks both the exact verified email and the Firebase Authentication custom claim `admin: true`. The email allowlist alone does not grant access.
+The only administrator account is **thecoder531@gmail.com**.
 
-## Grant the admin permission once
+## Sign in
 
-1. Make sure `thecoder531@gmail.com` has signed in to Skillified with Google at least once. This creates the Firebase Authentication user record. Sign out after that first sign-in.
-2. Open [Google Cloud Shell](https://shell.cloud.google.com/) while signed in with the Google account that owns the `skillified-b5a07` Firebase project.
-3. In Cloud Shell, run:
+1. Open Skillified and choose **Administrator access**.
+2. Select **Continue with Google**.
+3. Choose **thecoder531@gmail.com**.
 
-```bash
-git clone https://github.com/harshgit-com/skillified.git
-cd skillified
-gcloud config set project skillified-b5a07
-gcloud auth application-default login
-npm install --no-save firebase-admin
-node scripts/grant-admin.mjs
-```
+No separate admin password, custom claim, Cloud Shell command, or manual user provisioning is required. Google must return a verified email for this account.
 
-4. Complete Google's sign-in prompt if it appears. The account needs permission to manage Firebase Authentication users in this project. If the script reports that the user does not exist, sign in once to Skillified with the approved Google account and rerun it.
-5. Return to Skillified, sign out, open `/#admin-login`, and choose **Continue with Google** using `thecoder531@gmail.com`.
+## One-time Firebase setup
 
-The script only grants the administrator claim to the one approved email. It preserves any other existing custom claims. It does not ask for or store a password, API key, or service-account private key.
+After this change is deployed, publish the repository's updated `firestore.rules` in Firebase Console:
 
-## Security
+1. Open Firebase Console → **skillified-b5a07** → **Firestore Database** → **Rules**.
+2. Replace the existing rules with the contents of `firestore.rules` from the deployed version of this repository.
+3. Click **Publish**.
 
-- Keep `firestore.rules` published. Admin reads/writes are protected by the server-issued custom claim.
-- Never grant the `admin` claim from browser code.
-- Do not share Cloud Shell credentials or terminal output containing access tokens.
+The rules grant admin database permissions only when the authenticated Firebase token contains the exact email `thecoder531@gmail.com` and `email_verified == true`. This is enforced by Firestore, not just by hiding the admin page in the browser.
+
+Do not add a broad email-domain rule or remove the verified-email condition. All other signed-in accounts remain learners and cannot access admin-only Firestore operations.
