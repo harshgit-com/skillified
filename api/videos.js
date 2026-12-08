@@ -34,17 +34,17 @@ export default async function handler(req,res){
     if(!payload.sub||payload.sub.length>128)return send(res,401,{error:"Invalid learner session."});
   }catch{return send(res,401,{error:"Your sign-in session could not be verified. Please sign in again."});}
   const body=typeof req.body==="object"&&req.body?req.body:(()=>{try{return JSON.parse(req.body||"{}")}catch{return {}}})();
-  const skill=clean(body.skill,80),topic=clean(body.topic,120),requested=clean(body.language,40);
+  const skill=clean(body.skill,80),topic=clean(body.topic,120),requested=clean(body.language,40),excludeVideoId=clean(body.excludeVideoId,32);
   if(!SKILLS.has(skill)||!topic)return send(res,400,{error:"Choose a valid skill and lesson topic."});
   const lang=LANGUAGES[requested]||{code:"en",label:requested||"English"};
   if(!process.env.YOUTUBE_API_KEY)return send(res,503,{error:"Video search is not configured. Add YOUTUBE_API_KEY in Vercel."});
-  const key=`${skill}|${topic}|${lang.code}|${lang.label}`.toLowerCase();
+  const key=`${skill}|${topic}|${lang.code}|${lang.label}|${excludeVideoId}`.toLowerCase();
   const cached=cache.get(key);
   if(cached&&Date.now()-cached.at<6*60*60*1000)return send(res,200,{video:cached.video,cached:true});
   try{
     const query=`${skill} ${topic} tutorial ${lang.label} ${requested==="Hinglish"?"Hinglish Hindi":""}`.trim();
     const searchUrl=new URL("https://www.googleapis.com/youtube/v3/search");
-    searchUrl.search=new URLSearchParams({part:"snippet",type:"video",maxResults:"8",order:"relevance",q:query,relevanceLanguage:lang.code,safeSearch:"strict",videoEmbeddable:"true",key}).toString();
+    searchUrl.search=new URLSearchParams({part:"snippet",type:"video",maxResults:"25",order:"relevance",q:query,relevanceLanguage:lang.code,safeSearch:"strict",videoEmbeddable:"true",key}).toString();
     const searchResponse=await fetch(searchUrl);
     const searchData=await searchResponse.json();
     if(!searchResponse.ok)throw new Error(searchData?.error?.message||"YouTube video search failed.");
@@ -55,7 +55,7 @@ export default async function handler(req,res){
     const detailResponse=await fetch(detailUrl);
     const detailData=await detailResponse.json();
     if(!detailResponse.ok)throw new Error(detailData?.error?.message||"Could not inspect the selected videos.");
-    const videos=(detailData.items||[]).filter(v=>v.status?.embeddable!==false&&v.contentDetails?.duration);
+    const videos=(detailData.items||[]).filter(v=>v.status?.embeddable!==false&&v.contentDetails?.duration&&v.id!==excludeVideoId);
     if(!videos.length)return send(res,404,{error:"No embeddable lesson video was found for this topic."});
     const ranked=videos.map(v=>{
       const text=`${v.snippet?.title||""} ${v.snippet?.description||""}`.toLowerCase();
