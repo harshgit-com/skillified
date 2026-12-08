@@ -52,7 +52,7 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
  const loadLessonVideo=async(index,{force=false}={})=>{
   const card=root.querySelector('[data-guided-card="'+index+'"]');if(!card||card.dataset.sessionLocked==="true")return;
   const frame=card.querySelector("iframe[data-video-src]"),meta=card.querySelector(".coding-video-meta span");
-  if(!frame||(!force&&frame.dataset.videoLoaded==="true")||frame.dataset.videoLoading==="true")return;
+  if(!frame||(!force&&frame.dataset.videoLoaded==="true"))return;if(frame.dataset.videoLoading==="true"){if(!force)return;for(let attempt=0;attempt<40&&frame.dataset.videoLoading==="true";attempt++)await new Promise(resolve=>setTimeout(resolve,100));if(frame.dataset.videoLoading==="true")return;}
   frame.dataset.videoLoading="true";if(meta)meta.textContent="Finding a "+language+" lesson…";
   try{
    const token=await user.getIdToken(),topic=course.sessions[index][0];
