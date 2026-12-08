@@ -1,4 +1,4 @@
-export const VIDEO_LANGUAGES = ["English","Hinglish","Hindi","Marathi","Gujarati","Tamil","Telugu","Bengali"];
+export const VIDEO_LANGUAGES = ["English","Hinglish"];
 export const COURSE_VIDEO_CATALOG = [
  {id:"digital-marketing",name:"Digital Marketing",modules:[{name:"Marketing foundations",lessons:["Marketing foundations","Audience research","Content strategy"]}]},
  {id:"graphic-design",name:"Graphic Design",modules:[{name:"Design foundations",lessons:["Design principles","Design fundamentals","Composition and layout"]}]},
