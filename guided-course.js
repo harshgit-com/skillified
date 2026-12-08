@@ -29,7 +29,7 @@ export function guidedCoursePage(skill,profile={}){
  const cards=course.sessions.map(([name,start],i)=>{
   const unlocked=i===0||passed.has(String(i-1)),done=passed.has(String(i));
   return '<article id="guided-'+skill.id+'-'+i+'" class="module-card coding-session-card guided-card '+(unlocked?"":"coding-session-locked")+'" data-guided-card="'+i+'" data-session-locked="'+(!unlocked)+'"><div class="module-number">'+String(i+1).padStart(2,"0")+'</div><div class="module-main"><div class="coding-session-top"><div><h3>'+esc(name)+'</h3><p class="coding-session-summary">Session '+(i+1)+'</p></div><span class="pill '+(done?"":"pending")+' coding-session-status">'+(done?"Completed":unlocked?"Not completed":"Locked")+'</span></div>'+
-  '<div class="coding-session-content" '+(unlocked?"":"hidden")+'><div class="coding-video-wrap"><iframe loading="eager" src="'+"about:blank"+'" data-video-src="'+embed(course.video,start)+'" data-fallback-src="'+embed(course.video,start)+'" title="'+esc(name)+'" allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'+
+  '<div class="coding-session-content" '+(unlocked?"":"hidden")+'><div class="coding-video-wrap"><iframe loading="eager" src="'+"about:blank"+'" data-video-src="'+embed(course.video,start)+'" data-fallback-src="'+embed(course.video,start)+'" data-video-id="'+course.video+'" title="'+esc(name)+'" allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'+
   '<div class="coding-video-meta"><span>'+esc(course.title)+' · '+esc(course.creator)+'</span><a href="'+watch(course.video,start)+'" target="_blank" rel="noopener noreferrer">Open this lesson on YouTube ↗</a></div><div class="language-video-choice"><span>Prefer '+esc(studyLanguage)+'? </span><a href="https://www.youtube.com/results?search_query='+encodeURIComponent(skill.name+' '+name+' tutorial '+studyLanguage)+'" target="_blank" rel="noopener noreferrer">Find '+esc(studyLanguage)+' version ↗</a></div><div class="module-actions"><button class="btn btn-outline btn-sm guided-notes-button" data-session="'+i+'">'+(savedNotes[String(i)]?"Refresh revision notes":"Create revision notes")+'</button><button class="btn btn-outline btn-sm guided-quiz-button" data-session="'+i+'">Practice test</button></div><div class="generated-material guided-notes-target">'+(savedNotes[String(i)]?renderNotes(savedNotes[String(i)],name):"")+'</div><div class="generated-material guided-quiz-target"></div></div>'+
   (unlocked?"":'<div class="coding-lock-overlay"><div class="coding-lock-icon">🔒</div><b>Session locked</b><span>Pass the previous session test to unlock this lesson.</span></div>')+'</div></article>';
  }).join("");
@@ -61,10 +61,10 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
   frame.dataset.videoLoading="true";if(meta)meta.textContent="Finding a "+language+" lesson…";
   try{
    const token=await user.getIdToken(),topic=course.sessions[index][0];
-   const response=await fetch("/api/videos",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({skill:skill.name,topic,language})});
+   const response=await fetch("/api/videos",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({skill:skill.name,topic,language,excludeVideoId:frame.dataset.videoId||""})});
    const data=await response.json();if(!response.ok)throw new Error(data.error||"No suitable lesson video found.");
    if(!data.video?.embedUrl||!data.video?.url)throw new Error("The video search returned an incomplete result.");
-   frame.dataset.videoSrc=data.video.embedUrl;frame.src=data.video.embedUrl;frame.dataset.videoLoaded="true";
+   frame.dataset.videoSrc=data.video.embedUrl;frame.dataset.videoId=data.video.id||"";frame.src=data.video.embedUrl;frame.dataset.videoLoaded="true";
    if(meta)meta.textContent=data.video.title+" · "+data.video.channel;
    const link=card.querySelector(".coding-video-meta a");if(link){link.href=data.video.url;link.textContent="Open this lesson on YouTube ↗";}
    return true;
