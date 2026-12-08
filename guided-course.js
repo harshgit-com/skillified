@@ -44,7 +44,7 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
  const persist=async data=>{await saveProfile(data);learner={...learner,...data};};
  const request=async(action,topic)=>{
   const token=await user.getIdToken();
-  const res=await fetch("/api/learning",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action,skill:skill.name,topic,language:"English",level:learner.qualification||"Beginner",qualification:learner.qualification||"",standard:learner.standard||"",currentStatus:learner.currentStatus||"",englishLevel:learner.englishLevel||"",goal:learner.goal||""})});
+  const res=await fetch("/api/learning",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action,skill:skill.name,topic,language,level:learner.qualification||"Beginner",qualification:learner.qualification||"",standard:learner.standard||"",currentStatus:learner.currentStatus||"",englishLevel:learner.englishLevel||"",goal:learner.goal||""})});
   const json=await res.json();if(!res.ok)throw new Error(json.error||"Could not create the test.");return json.result;
  };
  const language=learner.language==="Other"?(learner.otherLanguage||"English"):(learner.language||"English");
