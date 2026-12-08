@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 150" role="img" aria-labelledby="title desc">
+<title id="title">Skillified</title><desc id="desc">Skillified — Learn. Demonstrate. Get Verified.</desc>
+<g transform="translate(8 8)">
+<path d="M64 8C34 8 12 26 12 50c0 20 15 31 39 40l22 8c13 5 18 10 18 18 0 11-11 18-27 18-19 0-34-8-46-22L0 136c17 19 39 29 66 29 34 0 59-18 59-46 0-21-14-33-41-43l-23-8c-11-4-15-8-15-15 0-9 9-15 22-15 15 0 27 6 38 17l17-22C108 17 88 8 64 8Z" fill="#14233F" transform="translate(0 -8) scale(.92)"/>
+<path d="M38 31 91 61 38 91Z" fill="#12A98B"/>
+<path d="m23 111 19 19 40-42" fill="none" stroke="#12A98B" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="150" y="91" font-family="Manrope,Arial,sans-serif" font-size="68" font-weight="800" letter-spacing="-3" fill="#14233F">Skillified</text>
+<circle cx="493" cy="31" r="7" fill="#12A98B"/>
+<text x="154" y="125" font-family="Arial,sans-serif" font-size="17" font-weight="600" letter-spacing="2.1" fill="#64748B">LEARN. DEMONSTRATE. GET VERIFIED.</text>
+</svg>
