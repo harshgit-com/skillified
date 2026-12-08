@@ -9,11 +9,6 @@ export const PYTHON_SESSIONS = [
  {id:"py-01",title:"Python basics and setup",summary:"Understand Python, set up your editor and run your first program.",start:0,topics:"Python overview, installing Python, interpreter, code editor and first Python program"},
  {id:"py-02",title:"Variables and strings",summary:"Store information, name variables clearly and work with text.",start:1904,topics:"Variables, naming rules, strings, escape sequences, formatted strings and string methods"},
  {id:"py-03",title:"Numbers and type conversion",summary:"Work with numeric values, calculations and converting data types.",start:3243,topics:"Numbers, arithmetic, numeric expressions and type conversion"},
- {id:"py-04",title:"Comparisons and conditional logic",summary:"Make decisions using comparisons, if statements and logical operators.",start:4003,topics:"Comparison operators, if and else, ternary operator, logical operators and short-circuit evaluation"},
- {id:"py-05",title:"For loops and iterables",summary:"Repeat tasks with for loops and understand iterable values.",start:5058,topics:"For loops, for-else, nested loops and iterables"},
- {id:"py-06",title:"While loops and repetition",summary:"Use while loops safely and avoid accidental infinite loops.",start:5794,topics:"While loops, loop conditions, infinite loops and exercises"},
- {id:"py-07",title:"Functions and reusable code",summary:"Create functions to organise code into reusable blocks.",start:6313,topics:"Defining functions, calling functions, return values and reusable code"},
- {id:"py-08",title:"Function arguments and parameters",summary:"Pass information into functions and use different argument styles.",start:6457,topics:"Arguments, parameters, types of functions, keyword arguments, default arguments and *args"}
 ];
 const esc = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const watchURL = start => "https://www.youtube.com/watch?v="+VIDEO_ID+"&t="+start+"s";
@@ -44,7 +39,7 @@ export function codingCoursePage(skill,profile={}){
  const activeSessionIndex=firstIncomplete<0?0:firstIncomplete;
  const cards=PYTHON_SESSIONS.map((s,i)=>{
   const done=completed.has(s.id),unlocked=i===0||completed.has(PYTHON_SESSIONS[i-1].id);
-  return (i===0||i===3||i===6?'<div class="course-module-heading"><span>MODULE '+(Math.floor(i/3)+1)+' · '+["Foundations","Core skills","Practical application"][Math.floor(i/3)]+'</span></div>':"")+'<article id="session-'+s.id+'" class="module-card coding-session-card '+(unlocked?"":"coding-session-locked")+'" data-session-card="'+s.id+'" data-session-locked="'+(!unlocked)+'"><div class="module-number">'+String(i+1).padStart(2,"0")+'</div><div class="module-main">'+
+  return (i===0?'<div class="course-module-heading"><span>MODULE '+(Math.floor(i/3)+1)+' · '+["Foundations","Core skills","Practical application"][Math.floor(i/3)]+'</span></div>':"")+'<article id="session-'+s.id+'" class="module-card coding-session-card '+(unlocked?"":"coding-session-locked")+'" data-session-card="'+s.id+'" data-session-locked="'+(!unlocked)+'"><div class="module-number">'+String(i+1).padStart(2,"0")+'</div><div class="module-main">'+
   '<div class="coding-session-top"><div><h3>'+esc(s.title)+'</h3><p class="coding-session-summary">'+esc(s.summary)+'</p></div><span class="pill '+(done?"":"pending")+' coding-session-status">'+(done?"Completed":unlocked?"Not completed":"Locked")+'</span></div>'+
   '<div class="coding-session-content" '+(unlocked?"":"hidden")+'>'+
   '<div class="coding-video-wrap"><iframe loading="eager" src="'+"about:blank"+'" data-video-src="" data-lesson-id="'+s.id+'" title="'+esc(s.title)+'" allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'+
@@ -55,8 +50,8 @@ export function codingCoursePage(skill,profile={}){
  }).join("");
  const locked=count!==8;
  return '<div class="engine-page coding-course-page"><div class="engine-heading course-heading"><a class="text-link" href="#learning">← My learning</a><span class="eyebrow">Pilot course · personalised video lessons</span><h1>Python for Beginners</h1>'+
- '<p>Learn the foundations in three modules containing eight lessons. Watch the selected lesson, create revision notes, pass its practice test and track your progress.</p>'+
- '<div class="coding-course-summary"><div><b class="coding-progress-count">'+count+' / 8</b><span>Sessions completed</span></div><div class="coding-progress-track"><span class="coding-progress-fill" style="width:'+Math.round(count/8*100)+'%"></span></div><span class="coding-final-status">'+(locked?"Final assessment locked":"Final assessment unlocked")+'</span></div></div>'+
+ '<p>Learn the foundations in one module containing three lessons. Watch the selected lesson, create revision notes, pass its practice test and track your progress.</p>'+
+ '<div class="coding-course-summary"><div><b class="coding-progress-count">'+count+' / 8</b><span>Sessions completed</span></div><div class="coding-progress-track"><span class="coding-progress-fill" style="width:'+Math.round(count/3*100)+'%"></span></div><span class="coding-final-status">'+(locked?"Final assessment locked":"Final assessment unlocked")+'</span></div></div>'+
  '<div class="coding-course-notice"><b>Your study language: <span class="current-study-language">'+esc(profile.language==="Other"?(profile.otherLanguage||"Other"):(profile.language||"English"))+'</span></b><label class="field-hint" for="python-video-language">Change lesson video language</label><select id="python-video-language" data-course-language>'+VIDEO_LANGUAGES.map(x=>'<option value="'+esc(x)+'" '+((profile.language||"English")===x?'selected':'')+'>'+esc(x)+'</option>').join("")+'</select><span>Only centrally approved videos are shown. If a language is unavailable, the lesson stays unavailable rather than showing a different language.</span></div>'+
  '<nav class="coding-session-jump" aria-label="Course session progress"><span>Course sessions</span>'+PYTHON_SESSIONS.map((s,i)=>i===0||completed.has(PYTHON_SESSIONS[i-1].id)?'<a href="#session-'+s.id+'" aria-label="Go to session '+(i+1)+'">'+(i+1)+'</a>':'<span class="coding-session-jump-locked" aria-disabled="true" title="Pass the previous session to unlock">'+(i+1)+' 🔒</span>').join("")+'</nav><section class="module-list"><h2>Course sessions</h2>'+cards+'</section>'+
  '<section class="panel coding-final-panel" id="coding-final-panel"><div><span class="eyebrow">Course completion</span><h2>Python final assessment</h2><p>Complete and pass all eight lesson tests across three modules to unlock the 20-question final assessment.</p></div>'+
@@ -87,7 +82,7 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
   try{
    const approved=await getApprovedCourseVideo("coding",sessionId,language);
    if(!approved)throw new Error("No approved "+language+" video is available for this lesson yet.");
-   const embedUrl="https://www.youtube.com/embed/"+approved.videoId+"?rel=0";
+   const embedUrl="https://www.youtube.com/embed/"+approved.videoId+"?start="+(approved.startSeconds||0)+"&rel=0";
    frame.dataset.videoSrc=embedUrl;frame.src=embedUrl;frame.dataset.videoLoaded="true";
    if(meta)meta.textContent=approved.title+(approved.channel?" · "+approved.channel:"");
    const link=card.querySelector(".coding-video-meta a");if(link){link.href="https://www.youtube.com/watch?v="+approved.videoId;link.hidden=false;link.textContent="Open this lesson on YouTube ↗";}
@@ -158,8 +153,8 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
  if(firstUnlocked)loadPythonVideo(firstUnlocked.id);
  const updateProgress=()=>{
   const count=completed.size,el=document.querySelector(".coding-progress-count"),fill=document.querySelector(".coding-progress-fill"),status=document.querySelector(".coding-final-status"),button=document.querySelector(".coding-final-button");
-  if(el)el.textContent=count+" / 8";if(fill)fill.style.width=Math.round(count/8*100)+"%";
-  if(status)status.textContent=count===8?"Final assessment unlocked":"Final assessment locked";if(button&&count===8)button.disabled=false;
+  if(el)el.textContent=count+" / 3";if(fill)fill.style.width=Math.round(count/3*100)+"%";
+  if(status)status.textContent=count===3?"Final assessment unlocked":"Final assessment locked";if(button&&count===3)button.disabled=false;
  };
  const recordAttempt=async(name,score)=>{if(saveAttempt)await saveAttempt({name,skillId:"coding",score,date:new Date().toLocaleDateString()});};
  const bindQuiz=(form,questions,session,isFinal)=>{
