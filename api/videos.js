@@ -18,10 +18,29 @@ const cache = new Map();
 function send(res,status,body){
   res.statusCode=status;
   res.setHeader("Content-Type","application/json; charset=utf-8");
-  res.setHeader("Cache-Control","private, max-age=300");
+  res.setHeader("Cache-Control","no-store");
   res.end(JSON.stringify(body));
 }
 function clean(value,max=120){return typeof value==="string"?value.trim().slice(0,max):"";}
+function youtubeFailure(data,status,stage){
+  const apiError=data?.error||{};
+  const reason=clean(apiError.errors?.[0]?.reason,80)||"unknown";
+  const message=clean(apiError.message,180)||"YouTube API request failed.";
+  console.error("[youtube-api] request failed",{stage,httpStatus:status,reason,message});
+  let userMessage=message;
+  if(reason==="keyInvalid"||/API key not valid/i.test(message)){
+    userMessage="YouTube rejected the configured API key (keyInvalid). Verify YOUTUBE_API_KEY in this Vercel project's Production environment and redeploy.";
+  }else if(reason==="accessNotConfigured"){
+    userMessage="YouTube Data API v3 is not enabled for the Google Cloud project that owns this API key.";
+  }else if(/referer|ipAddress|ipRefererBlocked/i.test(reason+" "+message)){
+    userMessage="Google blocked this server request because of the API key's application restrictions. For this Vercel server-side key, remove application restrictions.";
+  }else if(/quota|dailyLimitExceeded/i.test(reason+" "+message)){
+    userMessage="The YouTube Data API quota has been exceeded for the Google Cloud project that owns this key.";
+  }else if(status===403){
+    userMessage="Google denied the YouTube API request. Check the API key restrictions, enabled API and quota in the key's Google Cloud project.";
+  }
+  return {error:userMessage,diagnostic:{stage,httpStatus:status,reason}};
+}
 
 export default async function handler(req,res){
   if(req.method!=="POST")return send(res,405,{error:"Method not allowed."});
@@ -37,24 +56,25 @@ export default async function handler(req,res){
   const skill=clean(body.skill,80),topic=clean(body.topic,120),requested=clean(body.language,40),excludeVideoId=clean(body.excludeVideoId,32);
   if(!SKILLS.has(skill)||!topic)return send(res,400,{error:"Choose a valid skill and lesson topic."});
   const lang=LANGUAGES[requested]||{code:"en",label:requested||"English"};
-  if(!process.env.YOUTUBE_API_KEY)return send(res,503,{error:"Video search is not configured. Add YOUTUBE_API_KEY in Vercel."});
+  const youtubeKey=clean(process.env.YOUTUBE_API_KEY,300);
+  if(!youtubeKey)return send(res,503,{error:"Video search is not configured. Add YOUTUBE_API_KEY in Vercel."});
   const key=`${skill}|${topic}|${lang.code}|${lang.label}|${excludeVideoId}`.toLowerCase();
   const cached=cache.get(key);
   if(cached&&Date.now()-cached.at<6*60*60*1000)return send(res,200,{video:cached.video,cached:true});
   try{
     const query=`${skill} ${topic} tutorial ${lang.label} ${requested==="Hinglish"?"Hinglish Hindi":""}`.trim();
     const searchUrl=new URL("https://www.googleapis.com/youtube/v3/search");
-    searchUrl.search=new URLSearchParams({part:"snippet",type:"video",maxResults:"25",order:"relevance",q:query,relevanceLanguage:lang.code,safeSearch:"strict",videoEmbeddable:"true",key}).toString();
+    searchUrl.search=new URLSearchParams({part:"snippet",type:"video",maxResults:"25",order:"relevance",q:query,relevanceLanguage:lang.code,safeSearch:"strict",videoEmbeddable:"true",key:youtubeKey}).toString();
     const searchResponse=await fetch(searchUrl);
     const searchData=await searchResponse.json();
-    if(!searchResponse.ok)throw new Error(searchData?.error?.message||"YouTube video search failed.");
+    if(!searchResponse.ok){const failure=youtubeFailure(searchData,searchResponse.status,"search");return send(res,502,failure);}
     const ids=(searchData.items||[]).map(item=>item.id?.videoId).filter(Boolean);
     if(!ids.length)return send(res,404,{error:`No suitable ${requested||"English"} lesson video was found for this topic. Try another lesson later.`});
     const detailUrl=new URL("https://www.googleapis.com/youtube/v3/videos");
-    detailUrl.search=new URLSearchParams({part:"snippet,contentDetails,statistics,status",id:ids.join(","),key}).toString();
+    detailUrl.search=new URLSearchParams({part:"snippet,contentDetails,statistics,status",id:ids.join(","),key:youtubeKey}).toString();
     const detailResponse=await fetch(detailUrl);
     const detailData=await detailResponse.json();
-    if(!detailResponse.ok)throw new Error(detailData?.error?.message||"Could not inspect the selected videos.");
+    if(!detailResponse.ok){const failure=youtubeFailure(detailData,detailResponse.status,"videos.list");return send(res,502,failure);}
     const videos=(detailData.items||[]).filter(v=>v.status?.embeddable!==false&&v.contentDetails?.duration&&v.id!==excludeVideoId);
     if(!videos.length)return send(res,404,{error:"No embeddable lesson video was found for this topic."});
     const ranked=videos.map(v=>{
