@@ -88,12 +88,12 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
    const approved=await getApprovedCourseVideo("coding",sessionId,language);
    if(!approved)throw new Error("No approved "+language+" video is available for this lesson yet.");
    const embedUrl="https://www.youtube.com/embed/"+approved.videoId+"?rel=0";
-   frame.dataset.videoSrc=embedUrl;frame.src=embedUrl;frame.dataset.videoLoaded="true";
+   frame.dataset.videoSrc=embedUrl;frame.hidden=false;const empty=frame.parentElement.querySelector(".video-empty-state");if(empty)empty.hidden=true;frame.src=embedUrl;frame.dataset.videoLoaded="true";
    if(meta)meta.textContent=approved.title+(approved.channel?" · "+approved.channel:"");
    const link=card.querySelector(".coding-video-meta a");if(link){link.href="https://www.youtube.com/watch?v="+approved.videoId;link.hidden=false;link.textContent="Open this lesson on YouTube ↗";}
    return true;
   }catch(error){
-   frame.removeAttribute("src");frame.dataset.videoLoaded="false";
+   frame.removeAttribute("src");frame.hidden=true;const empty=frame.parentElement.querySelector(".video-empty-state");if(empty)empty.hidden=false;frame.dataset.videoLoaded="false";
    const link=card.querySelector(".coding-video-meta a");if(link)link.hidden=true;
    if(meta)meta.textContent=error.message;
    return false;
