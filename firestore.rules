@@ -30,6 +30,11 @@ service cloud.firestore {
       }
     }
 
+    match /courseVideos/{videoDocument} {
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
     match /credentials/{credentialId} {
       allow read: if resource.data.publiclyVerifiable == true || isAdmin();
       allow write: if isAdmin();

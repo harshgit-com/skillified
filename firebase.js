@@ -90,6 +90,22 @@ export async function saveEnrollment(uid,skillId) {
 export async function setEnrollmentInactive(uid,skillId) {
   await setDoc(doc(db,"users",uid,"enrollments",skillId),{skillId,status:"inactive",unenrolledAt:serverTimestamp()},{merge:true});
 }
+
+export async function getApprovedCourseVideo(skillId,lessonId,language) {
+  const snap=await getDoc(doc(db,"courseVideos",String(skillId)+"_"+String(lessonId)));
+  if(!snap.exists())return null;
+  const entry=snap.data()?.languages?.[language];
+  if(!entry?.videoId)return null;
+  return {videoId:entry.videoId,title:entry.title||"Approved lesson video",channel:entry.channel||"",language};
+}
+export async function saveApprovedCourseVideo(skillId,lessonId,language,video) {
+  const ref=doc(db,"courseVideos",String(skillId)+"_"+String(lessonId));
+  const snap=await getDoc(ref);
+  const languages={...(snap.exists()?snap.data().languages||{}:{})};
+  languages[language]={videoId:video.videoId,title:video.title||"",channel:video.channel||"",approved:true,updatedAt:new Date().toISOString()};
+  await setDoc(ref,{skillId,lessonId,languages,updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||null},{merge:true});
+}
+
 export async function saveAssessmentAttempt(uid,attempt) {
   await addDoc(collection(db,"users",uid,"assessmentAttempts"),{...attempt,createdAt:serverTimestamp()});
 }
