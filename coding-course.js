@@ -1,6 +1,7 @@
 import { awardCertificate } from "./certificate.js";
+import { getApprovedCourseVideo } from "./firebase.js";
 const VIDEO_ID = "K5KVEU3aaeQ";
-const VIDEO_LANGUAGES=["English","Hinglish","Hindi","Marathi","Gujarati","Tamil","Telugu","Bengali","Other"];
+const VIDEO_LANGUAGES=["English","Hinglish","Hindi","Marathi","Gujarati","Tamil","Telugu","Bengali"];
 const VIDEO_TITLE = "Python Full Course for Beginners";
 const VIDEO_CHANNEL = "Programming with Mosh";
 const PASS_MARK = 70;
@@ -43,22 +44,22 @@ export function codingCoursePage(skill,profile={}){
  const activeSessionIndex=firstIncomplete<0?0:firstIncomplete;
  const cards=PYTHON_SESSIONS.map((s,i)=>{
   const done=completed.has(s.id),unlocked=i===0||completed.has(PYTHON_SESSIONS[i-1].id);
-  return '<article id="session-'+s.id+'" class="module-card coding-session-card '+(unlocked?"":"coding-session-locked")+'" data-session-card="'+s.id+'" data-session-locked="'+(!unlocked)+'"><div class="module-number">'+String(i+1).padStart(2,"0")+'</div><div class="module-main">'+
+  return (i===0||i===3||i===6?'<div class="course-module-heading"><span>MODULE '+(Math.floor(i/3)+1)+' · '+["Foundations","Core skills","Practical application"][Math.floor(i/3)]+'</span></div>':"")+'<article id="session-'+s.id+'" class="module-card coding-session-card '+(unlocked?"":"coding-session-locked")+'" data-session-card="'+s.id+'" data-session-locked="'+(!unlocked)+'"><div class="module-number">'+String(i+1).padStart(2,"0")+'</div><div class="module-main">'+
   '<div class="coding-session-top"><div><h3>'+esc(s.title)+'</h3><p class="coding-session-summary">'+esc(s.summary)+'</p></div><span class="pill '+(done?"":"pending")+' coding-session-status">'+(done?"Completed":unlocked?"Not completed":"Locked")+'</span></div>'+
   '<div class="coding-session-content" '+(unlocked?"":"hidden")+'>'+
-  '<div class="coding-video-wrap"><iframe loading="eager" src="'+"about:blank"+'" data-video-src="'+embedURL(s.start)+'" title="'+esc(s.title)+' — '+VIDEO_TITLE+'" allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'+
-  '<div class="coding-video-meta"><span>'+VIDEO_TITLE+' · '+VIDEO_CHANNEL+'</span><a href="'+watchURL(s.start)+'" target="_blank" rel="noopener noreferrer">Open this lesson on YouTube ↗</a></div>'+
+  '<div class="coding-video-wrap"><iframe loading="eager" src="'+"about:blank"+'" data-video-src="" data-lesson-id="'+s.id+'" title="'+esc(s.title)+'" allow="autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'+
+  '<div class="coding-video-meta"><span>No approved video selected yet.</span><a href="#" target="_blank" rel="noopener noreferrer" hidden>Open this lesson on YouTube ↗</a></div>'+
   '<div class="module-actions"><button class="btn btn-outline btn-sm coding-generate-notes" data-session="'+s.id+'">'+(notes[s.id]?"Refresh revision notes":"Create revision notes")+'</button><button class="btn btn-outline btn-sm coding-generate-quiz" data-session="'+s.id+'">Practice test</button></div>'+
   '<div class="generated-material coding-session-material" data-material="'+s.id+'">'+(notes[s.id]?renderNotes(notes[s.id],s):"")+'</div><div class="generated-material coding-session-quiz" data-quiz="'+s.id+'"></div></div>'+
   (unlocked?"":'<div class="coding-lock-overlay"><div class="coding-lock-icon">🔒</div><b>Session locked</b><span>Pass the previous session test to unlock this lesson.</span></div>')+'</div></article>';
  }).join("");
  const locked=count!==8;
  return '<div class="engine-page coding-course-page"><div class="engine-heading course-heading"><a class="text-link" href="#learning">← My learning</a><span class="eyebrow">Pilot course · personalised video lessons</span><h1>Python for Beginners</h1>'+
- '<p>Learn the foundations in eight ordered sessions. Watch the selected lesson, create revision notes, pass its practice test and track your progress.</p>'+
+ '<p>Learn the foundations in three modules containing eight lessons. Watch the selected lesson, create revision notes, pass its practice test and track your progress.</p>'+
  '<div class="coding-course-summary"><div><b class="coding-progress-count">'+count+' / 8</b><span>Sessions completed</span></div><div class="coding-progress-track"><span class="coding-progress-fill" style="width:'+Math.round(count/8*100)+'%"></span></div><span class="coding-final-status">'+(locked?"Final assessment locked":"Final assessment unlocked")+'</span></div></div>'+
- '<div class="coding-course-notice"><b>Your study language: <span class="current-study-language">'+esc(profile.language==="Other"?(profile.otherLanguage||"Other"):(profile.language||"English"))+'</span></b><label class="field-hint" for="python-video-language">Change lesson video language</label><select id="python-video-language" data-course-language>'+VIDEO_LANGUAGES.map(x=>'<option value="'+esc(x)+'" '+((profile.language||"English")===x?'selected':'')+'>'+esc(x)+'</option>').join("")+'</select><span>Skillified will search for a matching lesson in this language. Video language is based on YouTube search metadata and may not always match spoken audio.</span></div>'+
+ '<div class="coding-course-notice"><b>Your study language: <span class="current-study-language">'+esc(profile.language==="Other"?(profile.otherLanguage||"Other"):(profile.language||"English"))+'</span></b><label class="field-hint" for="python-video-language">Change lesson video language</label><select id="python-video-language" data-course-language>'+VIDEO_LANGUAGES.map(x=>'<option value="'+esc(x)+'" '+((profile.language||"English")===x?'selected':'')+'>'+esc(x)+'</option>').join("")+'</select><span>Only centrally approved videos are shown. If a language is unavailable, the lesson stays unavailable rather than showing a different language.</span></div>'+
  '<nav class="coding-session-jump" aria-label="Course session progress"><span>Course sessions</span>'+PYTHON_SESSIONS.map((s,i)=>i===0||completed.has(PYTHON_SESSIONS[i-1].id)?'<a href="#session-'+s.id+'" aria-label="Go to session '+(i+1)+'">'+(i+1)+'</a>':'<span class="coding-session-jump-locked" aria-disabled="true" title="Pass the previous session to unlock">'+(i+1)+' 🔒</span>').join("")+'</nav><section class="module-list"><h2>Course sessions</h2>'+cards+'</section>'+
- '<section class="panel coding-final-panel" id="coding-final-panel"><div><span class="eyebrow">Course completion</span><h2>Python final assessment</h2><p>Complete and pass all eight session tests to unlock the 20-question final assessment.</p></div>'+
+ '<section class="panel coding-final-panel" id="coding-final-panel"><div><span class="eyebrow">Course completion</span><h2>Python final assessment</h2><p>Complete and pass all eight lesson tests across three modules to unlock the 20-question final assessment.</p></div>'+
  '<button class="btn btn-primary coding-final-button" '+(locked?"disabled":"")+'>Start final assessment</button><div id="coding-final-quiz">'+(profile.codingCourseFinalScore!=null?'<p class="coding-final-score">Previous final score: '+Number(profile.codingCourseFinalScore)+'%</p>':"")+'</div></section>'+
  '<aside class="coding-course-footnote">The video is hosted by its original creator on YouTube. Skillified provides the learning sequence, original revision material and practice assessments.</aside></div>';
 }
@@ -79,19 +80,24 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
  };
  let language=learnerProfile.language==="Other"?(learnerProfile.otherLanguage||"Other"):(learnerProfile.language||"English");
  const loadPythonVideo=async(sessionId,{force=false}={})=>{
-  const card=document.querySelector('[data-session-card="'+sessionId+'"]');if(!card||card.dataset.sessionLocked==="true")return;
+  const card=document.querySelector('[data-session-card="'+sessionId+'"]');if(!card||card.dataset.sessionLocked==="true")return false;
   const frame=card.querySelector("iframe[data-video-src]"),meta=card.querySelector(".coding-video-meta span");
-  if(!frame||(!force&&frame.dataset.videoLoaded==="true"))return;if(frame.dataset.videoLoading==="true"){if(!force)return;for(let attempt=0;attempt<40&&frame.dataset.videoLoading==="true";attempt++)await new Promise(resolve=>setTimeout(resolve,100));if(frame.dataset.videoLoading==="true")return;}
-  frame.dataset.videoLoading="true";if(meta)meta.textContent="Finding a "+language+" lesson…";
+  if(!frame||(!force&&frame.dataset.videoLoaded==="true"))return Boolean(frame?.dataset.videoLoaded==="true");
+  frame.dataset.videoLoading="true";if(meta)meta.textContent="Checking approved "+language+" lesson…";
   try{
-   const session=sessions.get(sessionId),token=await user.getIdToken();
-   const response=await fetch("/api/videos",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({skill:"Coding / Programming",topic:session.title+" "+session.topics,language})});
-   const data=await response.json();if(!response.ok)throw new Error(data.error||"No suitable lesson video found.");
-   frame.dataset.videoSrc=data.video.embedUrl;frame.src=data.video.embedUrl;frame.dataset.videoLoaded="true";
-   if(meta)meta.textContent=data.video.title+" · "+data.video.channel;
-   const link=card.querySelector(".coding-video-meta a");if(link){link.href=data.video.url;link.textContent="Open this lesson on YouTube ↗";}
-  }catch(error){if(meta)meta.textContent="Could not load a "+language+" lesson: "+error.message;frame.src="about:blank";frame.dataset.videoLoaded="false";}
-  finally{frame.dataset.videoLoading="false";}
+   const approved=await getApprovedCourseVideo("coding",sessionId,language);
+   if(!approved)throw new Error("No approved "+language+" video is available for this lesson yet.");
+   const embedUrl="https://www.youtube.com/embed/"+approved.videoId+"?rel=0";
+   frame.dataset.videoSrc=embedUrl;frame.src=embedUrl;frame.dataset.videoLoaded="true";
+   if(meta)meta.textContent=approved.title+(approved.channel?" · "+approved.channel:"");
+   const link=card.querySelector(".coding-video-meta a");if(link){link.href="https://www.youtube.com/watch?v="+approved.videoId;link.hidden=false;link.textContent="Open this lesson on YouTube ↗";}
+   return true;
+  }catch(error){
+   frame.removeAttribute("src");frame.dataset.videoLoaded="false";
+   const link=card.querySelector(".coding-video-meta a");if(link)link.hidden=true;
+   if(meta)meta.textContent=error.message;
+   return false;
+  }finally{frame.dataset.videoLoading="false";}
  };
  const activateSession=(sessionId)=>{
   const card=document.querySelector('[data-session-card="'+sessionId+'"]');
