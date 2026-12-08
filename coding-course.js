@@ -33,7 +33,7 @@ function renderQuiz(data,s,isFinal){
  '<button class="btn btn-primary mt" type="submit">Submit '+(isFinal?"final assessment":"practice test")+'</button><div class="coding-quiz-result"></div></form>';
 }
 export function codingCoursePage(skill,profile={}){
- const completed=new Set(profile.codingCoursePassedSessionsV2||[]),notes=profile.codingCourseNotes||{};
+ const completed=new Set((profile.codingCoursePassedSessionsV2||[]).filter(id=>["py-01","py-02","py-03"].includes(id))),notes=profile.codingCourseNotes||{};
  const count=PYTHON_SESSIONS.filter(s=>completed.has(s.id)).length;
  const firstIncomplete=PYTHON_SESSIONS.findIndex(s=>!completed.has(s.id));
  const activeSessionIndex=firstIncomplete<0?0:firstIncomplete;
@@ -48,20 +48,20 @@ export function codingCoursePage(skill,profile={}){
   '<div class="generated-material coding-session-material" data-material="'+s.id+'">'+(notes[s.id]?renderNotes(notes[s.id],s):"")+'</div><div class="generated-material coding-session-quiz" data-quiz="'+s.id+'"></div></div>'+
   (unlocked?"":'<div class="coding-lock-overlay"><div class="coding-lock-icon">🔒</div><b>Session locked</b><span>Pass the previous session test to unlock this lesson.</span></div>')+'</div></article>';
  }).join("");
- const locked=count!==8;
+ const locked=count!==3;
  return '<div class="engine-page coding-course-page"><div class="engine-heading course-heading"><a class="text-link" href="#learning">← My learning</a><span class="eyebrow">Pilot course · personalised video lessons</span><h1>Python for Beginners</h1>'+
  '<p>Learn the foundations in one module containing three lessons. Watch the selected lesson, create revision notes, pass its practice test and track your progress.</p>'+
- '<div class="coding-course-summary"><div><b class="coding-progress-count">'+count+' / 8</b><span>Sessions completed</span></div><div class="coding-progress-track"><span class="coding-progress-fill" style="width:'+Math.round(count/3*100)+'%"></span></div><span class="coding-final-status">'+(locked?"Final assessment locked":"Final assessment unlocked")+'</span></div></div>'+
+ '<div class="coding-course-summary"><div><b class="coding-progress-count">'+count+' / 3</b><span>Sessions completed</span></div><div class="coding-progress-track"><span class="coding-progress-fill" style="width:'+Math.round(count/3*100)+'%"></span></div><span class="coding-final-status">'+(locked?"Final assessment locked":"Final assessment unlocked")+'</span></div></div>'+
  '<div class="coding-course-notice"><b>Your study language: <span class="current-study-language">'+esc(profile.language==="Other"?(profile.otherLanguage||"Other"):(profile.language||"English"))+'</span></b><label class="field-hint" for="python-video-language">Change lesson video language</label><select id="python-video-language" data-course-language>'+VIDEO_LANGUAGES.map(x=>'<option value="'+esc(x)+'" '+((profile.language||"English")===x?'selected':'')+'>'+esc(x)+'</option>').join("")+'</select><span>Only centrally approved videos are shown. If a language is unavailable, the lesson stays unavailable rather than showing a different language.</span></div>'+
  '<nav class="coding-session-jump" aria-label="Course session progress"><span>Course sessions</span>'+PYTHON_SESSIONS.map((s,i)=>i===0||completed.has(PYTHON_SESSIONS[i-1].id)?'<a href="#session-'+s.id+'" aria-label="Go to session '+(i+1)+'">'+(i+1)+'</a>':'<span class="coding-session-jump-locked" aria-disabled="true" title="Pass the previous session to unlock">'+(i+1)+' 🔒</span>').join("")+'</nav><section class="module-list"><h2>Course sessions</h2>'+cards+'</section>'+
- '<section class="panel coding-final-panel" id="coding-final-panel"><div><span class="eyebrow">Course completion</span><h2>Python final assessment</h2><p>Complete and pass all eight lesson tests across three modules to unlock the 20-question final assessment.</p></div>'+
+ '<section class="panel coding-final-panel" id="coding-final-panel"><div><span class="eyebrow">Course completion</span><h2>Python final assessment</h2><p>Complete and pass all three lesson tests in this module to unlock the 20-question final assessment.</p></div>'+
  '<button class="btn btn-primary coding-final-button" '+(locked?"disabled":"")+'>Start final assessment</button><div id="coding-final-quiz">'+(profile.codingCourseFinalScore!=null?'<p class="coding-final-score">Previous final score: '+Number(profile.codingCourseFinalScore)+'%</p>':"")+'</div></section>'+
  '<aside class="coding-course-footnote">The video is hosted by its original creator on YouTube. Skillified provides the learning sequence, original revision material and practice assessments.</aside></div>';
 }
 export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}){
  if(!document.querySelector(".coding-course-page"))return;
  let learnerProfile={...profile};
- const completed=new Set(learnerProfile.codingCoursePassedSessionsV2||[]);
+ const completed=new Set((learnerProfile.codingCoursePassedSessionsV2||[]).filter(id=>["py-01","py-02","py-03"].includes(id)));
  const sessions=new Map(PYTHON_SESSIONS.map(s=>[s.id,s]));
  const persist=async data=>{await saveProfile(data);learnerProfile={...learnerProfile,...data};};
  const apiRequest=async(action,topic)=>{
@@ -202,8 +202,8 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
   finally{button.disabled=false;button.textContent="Practice test";}
  }));
  document.querySelector(".coding-final-button")?.addEventListener("click",async event=>{
-  const button=event.currentTarget;if(completed.size!==8)return;button.disabled=true;button.textContent="Preparing final test…";
-  try{const data=await apiRequest("finalQuiz","Full Python beginner course covering all eight sessions");const target=document.getElementById("coding-final-quiz");target.innerHTML=renderQuiz(data,null,true);bindQuiz(target.querySelector(".coding-quiz-form"),data.questions,null,true);}
+  const button=event.currentTarget;if(completed.size!==3)return;button.disabled=true;button.textContent="Preparing final test…";
+  try{const data=await apiRequest("finalQuiz","Python beginner course covering the three starter lessons");const target=document.getElementById("coding-final-quiz");target.innerHTML=renderQuiz(data,null,true);bindQuiz(target.querySelector(".coding-quiz-form"),data.questions,null,true);}
   catch(error){toast(error.message||"Could not prepare the final assessment.");}
   finally{button.disabled=false;button.textContent="Start final assessment";}
  });
