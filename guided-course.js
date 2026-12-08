@@ -127,9 +127,9 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
      if(await loadLessonVideo(i,{force:true}))updated++;else kept++;
     }
    }
-   if(kept===0)toast("Lesson videos updated for "+language+".");
-   else if(updated>0)toast(updated+" video(s) updated. "+kept+" kept the previous/recommended lesson.");
-   else toast("No videos changed. Previous/recommended lessons were kept. Check the message under each player.");
+   if(kept===0)toast("Course resources updated for "+language+".");
+   else if(updated>0)toast(updated+" resource(s) updated. "+kept+" lesson(s) are unavailable in this language.");
+   else toast("No curated resources are available for "+language+". Check the message under each lesson.");
   }catch(error){toast("Could not save language preference: "+error.message);}
   finally{languageSelect.disabled=false;}
  });
