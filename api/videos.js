@@ -63,17 +63,17 @@ export default async function handler(req,res){
   try{
     const query=`${skill} ${topic} tutorial ${lang.label} ${requested==="Hinglish"?"Hinglish Hindi":""}`.trim();
     const searchUrl=new URL("https://www.googleapis.com/youtube/v3/search");
-    searchUrl.search=new URLSearchParams({part:"snippet",type:"video",maxResults:"25",order:"relevance",q:query,relevanceLanguage:lang.code,safeSearch:"strict",videoEmbeddable:"true",key}).toString();
+    searchUrl.search=new URLSearchParams({part:"snippet",type:"video",maxResults:"25",order:"relevance",q:query,relevanceLanguage:lang.code,safeSearch:"strict",videoEmbeddable:"true",key:youtubeKey}).toString();
     const searchResponse=await fetch(searchUrl);
     const searchData=await searchResponse.json();
-    if(!searchResponse.ok)throw new Error(searchData?.error?.message||"YouTube video search failed.");
+    if(!searchResponse.ok){const failure=youtubeFailure(searchData,searchResponse.status,"search");return send(res,502,failure);}
     const ids=(searchData.items||[]).map(item=>item.id?.videoId).filter(Boolean);
     if(!ids.length)return send(res,404,{error:`No suitable ${requested||"English"} lesson video was found for this topic. Try another lesson later.`});
     const detailUrl=new URL("https://www.googleapis.com/youtube/v3/videos");
-    detailUrl.search=new URLSearchParams({part:"snippet,contentDetails,statistics,status",id:ids.join(","),key}).toString();
+    detailUrl.search=new URLSearchParams({part:"snippet,contentDetails,statistics,status",id:ids.join(","),key:youtubeKey}).toString();
     const detailResponse=await fetch(detailUrl);
     const detailData=await detailResponse.json();
-    if(!detailResponse.ok)throw new Error(detailData?.error?.message||"Could not inspect the selected videos.");
+    if(!detailResponse.ok){const failure=youtubeFailure(detailData,detailResponse.status,"videos.list");return send(res,502,failure);}
     const videos=(detailData.items||[]).filter(v=>v.status?.embeddable!==false&&v.contentDetails?.duration&&v.id!==excludeVideoId);
     if(!videos.length)return send(res,404,{error:"No embeddable lesson video was found for this topic."});
     const ranked=videos.map(v=>{
