@@ -81,7 +81,7 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
  const loadPythonVideo=async(sessionId,{force=false}={})=>{
   const card=document.querySelector('[data-session-card="'+sessionId+'"]');if(!card||card.dataset.sessionLocked==="true")return;
   const frame=card.querySelector("iframe[data-video-src]"),meta=card.querySelector(".coding-video-meta span");
-  if(!frame||(!force&&frame.dataset.videoLoaded==="true")||frame.dataset.videoLoading==="true")return;
+  if(!frame||(!force&&frame.dataset.videoLoaded==="true"))return;if(frame.dataset.videoLoading==="true"){if(!force)return;for(let attempt=0;attempt<40&&frame.dataset.videoLoading==="true";attempt++)await new Promise(resolve=>setTimeout(resolve,100));if(frame.dataset.videoLoading==="true")return;}
   frame.dataset.videoLoading="true";if(meta)meta.textContent="Finding a "+language+" lesson…";
   try{
    const session=sessions.get(sessionId),token=await user.getIdToken();
