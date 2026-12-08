@@ -62,7 +62,7 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
    if(!approved)throw new Error("No curated "+language+" resource is available for this lesson yet.");
    const link=card.querySelector(".coding-video-meta a");
    if(approved.externalUrl){
-    frame.removeAttribute("src");frame.hidden=true;frame.dataset.videoLoaded="true";
+    frame.removeAttribute("src");frame.hidden=true;frame.dataset.videoLoaded="external";
     if(meta)meta.textContent=approved.title+(approved.channel?" · "+approved.channel:"")+(approved.note?" — "+approved.note:"");
     if(link){link.href=approved.externalUrl;link.hidden=false;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open curated "+language+" course ↗";}
    } else {
