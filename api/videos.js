@@ -56,7 +56,8 @@ export default async function handler(req,res){
   const skill=clean(body.skill,80),topic=clean(body.topic,120),requested=clean(body.language,40),excludeVideoId=clean(body.excludeVideoId,32);
   if(!SKILLS.has(skill)||!topic)return send(res,400,{error:"Choose a valid skill and lesson topic."});
   const lang=LANGUAGES[requested]||{code:"en",label:requested||"English"};
-  const youtubeKey=clean(process.env.YOUTUBE_API_KEY,300);\n  if(!youtubeKey)return send(res,503,{error:"Video search is not configured. Add YOUTUBE_API_KEY in Vercel."});
+  const youtubeKey=clean(process.env.YOUTUBE_API_KEY,300);
+  if(!youtubeKey)return send(res,503,{error:"Video search is not configured. Add YOUTUBE_API_KEY in Vercel."});
   const key=`${skill}|${topic}|${lang.code}|${lang.label}|${excludeVideoId}`.toLowerCase();
   const cached=cache.get(key);
   if(cached&&Date.now()-cached.at<6*60*60*1000)return send(res,200,{video:cached.video,cached:true});
