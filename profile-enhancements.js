@@ -47,7 +47,7 @@ async function enhanceProfile() {
   }, true);
 }
 
-const observer = new MutationObserver(() => { document.querySelectorAll(".brand-logo").forEach(img => { if (!img.src.endsWith("/assets/skillified-logo.svg")) img.src = "/assets/skillified-logo.svg"; });
+const observer = new MutationObserver(() => { document.querySelectorAll(".brand-logo").forEach(img => { if (!img.src.endsWith("/assets/01ca87e1-d4a5-42e8-a016-9655020df959.png")) img.src = "/assets/01ca87e1-d4a5-42e8-a016-9655020df959.png"; });
   if (location.hash === "#profile") enhanceProfile();
 });
 observer.observe(document.getElementById("app") || document.body, {childList:true,subtree:true});
