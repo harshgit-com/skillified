@@ -4,7 +4,7 @@ const LANGUAGES = ["English","Hinglish","Hindi","Marathi","Gujarati","Tamil","Te
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let activeForm = null;
 
-function enhanceProfile() {
+async function enhanceProfile() {
   const form = document.getElementById("profile-form");
   if (!form || form.dataset.extended === "true") return;
   form.dataset.extended = "true";
