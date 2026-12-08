@@ -146,3 +146,20 @@ export async function loadLearnerData(uid) {
     credentials:profile.earnedCertificates||[]
   };
 }
+
+
+// Admin-only directory data. Firestore rules enforce the admin custom claim.
+export async function getAdminLearners() {
+  const snapshot = await getDocs(collection(db, "users"));
+  return snapshot.docs.map(item => {
+    const data = item.data() || {};
+    return {
+      uid: item.id,
+      name: String(data.name || "Learner"),
+      email: String(data.email || ""),
+      joinedAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : "",
+      enrolled: Array.isArray(data.enrolled) ? data.enrolled.length : 0,
+      status: data.disabled === true ? "Disabled" : "Active"
+    };
+  }).sort((a,b) => a.name.localeCompare(b.name));
+}
