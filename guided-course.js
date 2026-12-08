@@ -43,7 +43,7 @@ export function guidedCoursePage(skill,profile={}){
 }
 export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,toast}){
  const root=document.querySelector(".guided-course");if(!root)return;
- const course=COURSES[skill.id];const sessions=sessions.slice(0,3);let learner={...profile},passed=new Set((learner.guidedCoursePassedSessions?.[skill.id]||[]).filter(x=>["0","1","2"].includes(String(x))));
+ const course=COURSES[skill.id];const sessions=course.sessions.slice(0,3);let learner={...profile},passed=new Set((learner.guidedCoursePassedSessions?.[skill.id]||[]).filter(x=>["0","1","2"].includes(String(x))));
  const persist=async data=>{await saveProfile(data);learner={...learner,...data};};
  const request=async(action,topic)=>{
   const token=await user.getIdToken();
