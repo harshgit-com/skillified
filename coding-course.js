@@ -77,11 +77,11 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
   })});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not create learning material.");return data.result;
  };
- const language=learnerProfile.language==="Other"?(learnerProfile.otherLanguage||"English"):(learnerProfile.language||"English");
- const loadPythonVideo=async(sessionId)=>{
+ let language=learnerProfile.language==="Other"?(learnerProfile.otherLanguage||"Other"):(learnerProfile.language||"English");
+ const loadPythonVideo=async(sessionId,{force=false}={})=>{
   const card=document.querySelector('[data-session-card="'+sessionId+'"]');if(!card||card.dataset.sessionLocked==="true")return;
   const frame=card.querySelector("iframe[data-video-src]"),meta=card.querySelector(".coding-video-meta span");
-  if(!frame||frame.dataset.videoLoaded==="true"||frame.dataset.videoLoading==="true")return;
+  if(!frame||(!force&&frame.dataset.videoLoaded==="true")||frame.dataset.videoLoading==="true")return;
   frame.dataset.videoLoading="true";if(meta)meta.textContent="Finding a "+language+" lesson…";
   try{
    const session=sessions.get(sessionId),token=await user.getIdToken();
@@ -90,7 +90,7 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
    frame.dataset.videoSrc=data.video.embedUrl;frame.src=data.video.embedUrl;frame.dataset.videoLoaded="true";
    if(meta)meta.textContent=data.video.title+" · "+data.video.channel;
    const link=card.querySelector(".coding-video-meta a");if(link){link.href=data.video.url;link.textContent="Open this lesson on YouTube ↗";}
-  }catch(error){if(meta)meta.textContent=error.message;frame.removeAttribute("src");}
+  }catch(error){if(meta)meta.textContent="Could not load a "+language+" lesson: "+error.message;frame.src="about:blank";frame.dataset.videoLoaded="false";}
   finally{frame.dataset.videoLoading="false";}
  };
  const activateSession=(sessionId)=>{
@@ -103,7 +103,7 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
   });
   const frame=card.querySelector("iframe[data-video-src]");
   if(frame){
-   loadPythonVideo(sessionId).then(()=>{if(frame.dataset.videoLoaded==="true")frame.src=frame.dataset.videoSrc+"?autoplay=1&mute=1";});
+   loadPythonVideo(sessionId).then(()=>{if(frame.dataset.videoLoaded==="true")frame.src=frame.dataset.videoSrc+(frame.dataset.videoSrc.includes("?")?"&":"?")+"autoplay=1&mute=1";});
   }
  };
  const bindSessionLinks=()=>document.querySelectorAll(".coding-session-jump a").forEach(link=>{if(link.dataset.videoBound==="true")return;link.dataset.videoBound="true";link.addEventListener("click",()=>{
@@ -126,6 +126,28 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
   activateSession(next.id);
  };
  bindSessionLinks();
+ const languageSelect=document.querySelector("[data-course-language]");
+ languageSelect?.addEventListener("change",async()=>{
+  const selected=languageSelect.value;
+  languageSelect.disabled=true;
+  try{
+   await persist({language:selected});
+   language=selected==="Other"?(learnerProfile.otherLanguage||"Other"):selected;
+   const label=document.querySelector(".current-study-language");if(label)label.textContent=language;
+   for(const session of PYTHON_SESSIONS){
+    const card=document.querySelector('[data-session-card="'+session.id+'"]');
+    if(card&&card.dataset.sessionLocked!=="true")await loadPythonVideo(session.id,{force:true});
+   }
+   toast("Lesson videos updated for "+language+".");
+  }catch(error){toast("Could not save language preference: "+error.message);}
+  finally{languageSelect.disabled=false;}
+ });
+ if("IntersectionObserver" in window){
+  const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
+   if(entry.isIntersecting){loadPythonVideo(entry.target.dataset.sessionCard);observer.unobserve(entry.target);}
+  }),{rootMargin:"250px"});
+  document.querySelectorAll(".coding-session-card").forEach(card=>observer.observe(card));
+ }
  const firstUnlocked=PYTHON_SESSIONS.find(s=>!completed.has(s.id))||PYTHON_SESSIONS[0];
  if(firstUnlocked)loadPythonVideo(firstUnlocked.id);
  const updateProgress=()=>{
