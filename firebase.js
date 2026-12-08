@@ -96,14 +96,26 @@ export async function getApprovedCourseVideo(skillId,lessonId,language) {
   if(!snap.exists())return null;
   const entry=snap.data()?.languages?.[language];
   if(!entry?.approved||!/^([A-Za-z0-9_-]{11})$/.test(entry.videoId||""))return null;
-  return {videoId:entry.videoId,title:entry.title||"Approved lesson video",channel:entry.channel||"",language};
+  return {videoId:entry.videoId,title:entry.title||"Approved lesson video",channel:entry.channel||"",startSeconds:Number(entry.startSeconds)||0,language};
 }
 export async function saveApprovedCourseVideo(skillId,lessonId,language,video) {
   const ref=doc(db,"courseVideos",String(skillId)+"_"+String(lessonId));
   const snap=await getDoc(ref);
   const languages={...(snap.exists()?snap.data().languages||{}:{})};
-  languages[language]={videoId:video.videoId,title:video.title||"",channel:video.channel||"",approved:true,updatedAt:new Date().toISOString()};
+  languages[language]={videoId:video.videoId,title:video.title||"",channel:video.channel||"",startSeconds:Number(video.startSeconds)||0,approved:true,updatedAt:new Date().toISOString()};
   await setDoc(ref,{skillId,lessonId,languages,updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||null},{merge:true});
+}
+
+export async function seedInitialCourseVideos(entries=[]) {
+  const results=await Promise.all(entries.map(async item=>{
+    const ref=doc(db,"courseVideos",String(item.skillId)+"_"+String(item.lessonId));
+    const snap=await getDoc(ref);
+    const current=snap.exists()?snap.data()?.languages?.[item.language]:null;
+    if(current?.approved&&current.videoId)return false;
+    await saveApprovedCourseVideo(item.skillId,item.lessonId,item.language,item.video);
+    return true;
+  }));
+  return results.filter(Boolean).length;
 }
 
 export async function saveAssessmentAttempt(uid,attempt) {
