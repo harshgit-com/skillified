@@ -62,19 +62,19 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
    if(!approved)throw new Error("No curated "+language+" resource is available for this lesson yet.");
    const link=card.querySelector(".coding-video-meta a");
    if(approved.externalUrl){
-    frame.removeAttribute("src");frame.hidden=true;
+    frame.removeAttribute("src");frame.hidden=true;frame.dataset.videoLoaded="external";
     if(meta)meta.textContent=approved.title+(approved.channel?" · "+approved.channel:"")+(approved.note?" — "+approved.note:"");
     if(link){link.href=approved.externalUrl;link.hidden=false;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open curated "+language+" course ↗";}
    } else {
     frame.hidden=false;
-    const embedUrl="https://www.youtube.com/embed/"+approved.videoId+"?start="+(approved.startSeconds||0)+"&rel=0";
-    frame.dataset.videoSrc=embedUrl;frame.dataset.videoId=approved.videoId;frame.src=embedUrl;frame.dataset.videoLoaded="true";
+    const embedUrl="https://www.youtube.com/embed/"+approved.videoId+"?start="+(approved.startSeconds||0)+"&rel=0&playsinline=1&enablejsapi=1&origin="+encodeURIComponent(window.location.origin);
+    frame.dataset.videoSrc=embedUrl;frame.dataset.videoId=approved.videoId;frame.referrerPolicy="strict-origin-when-cross-origin";frame.src=embedUrl;frame.dataset.videoLoaded="true";
     if(meta)meta.textContent=approved.title+(approved.channel?" · "+approved.channel:"");
     if(link){link.href="https://www.youtube.com/watch?v="+approved.videoId+"&t="+(approved.startSeconds||0)+"s";link.hidden=false;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open this lesson on YouTube ↗";}
    }
    return true;
   }catch(error){
-   frame.removeAttribute("src");frame.dataset.videoLoaded="false";
+   frame.removeAttribute("src");frame.hidden=false;frame.dataset.videoLoaded="false";
    const link=card.querySelector(".coding-video-meta a");if(link)link.hidden=true;
    if(meta)meta.textContent=error.message;
    return false;
