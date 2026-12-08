@@ -76,6 +76,22 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
   })});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not create learning material.");return data.result;
  };
+ const language=learnerProfile.language==="Other"?(learnerProfile.otherLanguage||"English"):(learnerProfile.language||"English");
+ const loadPythonVideo=async(sessionId)=>{
+  const card=document.querySelector('[data-session-card="'+sessionId+'"]');if(!card||card.dataset.sessionLocked==="true")return;
+  const frame=card.querySelector("iframe[data-video-src]"),meta=card.querySelector(".coding-video-meta span");
+  if(!frame||frame.dataset.videoLoaded==="true"||frame.dataset.videoLoading==="true")return;
+  frame.dataset.videoLoading="true";if(meta)meta.textContent="Finding a "+language+" lesson…";
+  try{
+   const session=sessions.get(sessionId),token=await user.getIdToken();
+   const response=await fetch("/api/videos",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({skill:"Coding / Programming",topic:session.title+" "+session.topics,language})});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"No suitable lesson video found.");
+   frame.dataset.videoSrc=data.video.embedUrl;frame.src=data.video.embedUrl;frame.dataset.videoLoaded="true";
+   if(meta)meta.textContent=data.video.title+" · "+data.video.channel;
+   const link=card.querySelector(".coding-video-meta a");if(link){link.href=data.video.url;link.textContent="Open this lesson on YouTube ↗";}
+  }catch(error){if(meta)meta.textContent=error.message;frame.removeAttribute("src");}
+  finally{frame.dataset.videoLoading="false";}
+ };
  const activateSession=(sessionId)=>{
   const card=document.querySelector('[data-session-card="'+sessionId+'"]');
   if(!card||card.dataset.sessionLocked==="true")return;
@@ -86,9 +102,7 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
   });
   const frame=card.querySelector("iframe[data-video-src]");
   if(frame){
-   const source=frame.dataset.videoSrc;
-   const autoplaySource=source+(source.includes("?")?"&":"?")+"autoplay=1&mute=1";
-   if(frame.src!==autoplaySource)frame.src=autoplaySource;
+   loadPythonVideo(sessionId).then(()=>{if(frame.dataset.videoLoaded==="true")frame.src=frame.dataset.videoSrc+"?autoplay=1&mute=1";});
   }
  };
  const bindSessionLinks=()=>document.querySelectorAll(".coding-session-jump a").forEach(link=>{if(link.dataset.videoBound==="true")return;link.dataset.videoBound="true";link.addEventListener("click",()=>{
@@ -111,6 +125,8 @@ export function bindCodingCourse({user,profile={},saveProfile,saveAttempt,toast}
   activateSession(next.id);
  };
  bindSessionLinks();
+ const firstUnlocked=PYTHON_SESSIONS.find(s=>!completed.has(s.id))||PYTHON_SESSIONS[0];
+ if(firstUnlocked)loadPythonVideo(firstUnlocked.id);
  const updateProgress=()=>{
   const count=completed.size,el=document.querySelector(".coding-progress-count"),fill=document.querySelector(".coding-progress-fill"),status=document.querySelector(".coding-final-status"),button=document.querySelector(".coding-final-button");
   if(el)el.textContent=count+" / 8";if(fill)fill.style.width=Math.round(count/8*100)+"%";
