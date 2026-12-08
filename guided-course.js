@@ -22,7 +22,8 @@ function quizMarkup(data,title,total){
 }
 export function guidedCoursePage(skill,profile={}){
  const course=COURSES[skill.id];if(!course)return '<div class="engine-page"><h1>Course coming soon</h1></div>';
- const passed=new Set(profile.guidedCoursePassedSessions?.[skill.id]||[]);\n const studyLanguage=profile.language==="Other"?(profile.otherLanguage||"Other"):(profile.language||"English");const savedNotes=profile.guidedCourseNotes?.[skill.id]||{};
+ const passed=new Set(profile.guidedCoursePassedSessions?.[skill.id]||[]);
+ const studyLanguage=profile.language==="Other"?(profile.otherLanguage||"Other"):(profile.language||"English");const savedNotes=profile.guidedCourseNotes?.[skill.id]||{};
  const count=passed.size,active=course.sessions.findIndex((_,i)=>!passed.has(String(i)));
  const cards=course.sessions.map(([name,start],i)=>{
   const unlocked=i===0||passed.has(String(i-1)),done=passed.has(String(i));
