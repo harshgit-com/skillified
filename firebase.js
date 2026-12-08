@@ -1,4 +1,5 @@
-import { INITIAL_VIDEO_MAPPINGS, DIGITAL_MARKETING_LANGUAGE_RESOURCES } from "./course-video-library.js";\nimport { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { INITIAL_VIDEO_MAPPINGS, DIGITAL_MARKETING_LANGUAGE_RESOURCES } from "./course-video-library.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, sendPasswordResetEmail, updateProfile, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, collection, addDoc, serverTimestamp, query, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
