@@ -95,7 +95,7 @@ export async function getApprovedCourseVideo(skillId,lessonId,language) {
   const snap=await getDoc(doc(db,"courseVideos",String(skillId)+"_"+String(lessonId)));
   if(!snap.exists())return null;
   const entry=snap.data()?.languages?.[language];
-  if(!entry?.videoId)return null;
+  if(!entry?.approved||!/^([A-Za-z0-9_-]{11})$/.test(entry.videoId||""))return null;
   return {videoId:entry.videoId,title:entry.title||"Approved lesson video",channel:entry.channel||"",language};
 }
 export async function saveApprovedCourseVideo(skillId,lessonId,language,video) {

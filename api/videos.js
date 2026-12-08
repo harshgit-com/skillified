@@ -50,7 +50,8 @@ export default async function handler(req,res){
   if(!auth.startsWith("Bearer "))return send(res,401,{error:"Please sign in again."});
   try{
     const {payload}=await jwtVerify(auth.slice(7),JWKS,{issuer:`https://securetoken.google.com/${PROJECT_ID}`,audience:PROJECT_ID});
-    if(!payload.sub||payload.sub.length>128)return send(res,401,{error:"Invalid learner session."});
+    if(!payload.sub||payload.sub.length>128)return send(res,401,{error:"Invalid administrator session."});
+    if(payload.admin!==true)return send(res,403,{error:"Video discovery is available to administrators only."});
   }catch{return send(res,401,{error:"Your sign-in session could not be verified. Please sign in again."});}
   const body=typeof req.body==="object"&&req.body?req.body:(()=>{try{return JSON.parse(req.body||"{}")}catch{return {}}})();
   const skill=clean(body.skill,80),topic=clean(body.topic,120),requested=clean(body.language,40),excludeVideoId=clean(body.excludeVideoId,32);

@@ -62,7 +62,7 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
    const embedUrl="https://www.youtube.com/embed/"+approved.videoId+"?rel=0";
    frame.dataset.videoSrc=embedUrl;frame.dataset.videoId=approved.videoId;frame.src=embedUrl;frame.dataset.videoLoaded="true";
    if(meta)meta.textContent=approved.title+(approved.channel?" · "+approved.channel:"");
-   const link=card.querySelector(".coding-video-meta a");if(link){link.href="https://www.youtube.com/watch?v="+approved.videoId;link.textContent="Open this lesson on YouTube ↗";}
+   const link=card.querySelector(".coding-video-meta a");if(link){link.href="https://www.youtube.com/watch?v="+approved.videoId;link.hidden=false;link.textContent="Open this lesson on YouTube ↗";}
    return true;
   }catch(error){
    frame.removeAttribute("src");frame.dataset.videoLoaded="false";
