@@ -11,7 +11,7 @@ export async function awardCertificate({skillId,skillName,learnerName,score,cert
  return certificate;
 }
 async function logoPng(){
- try{const response=await fetch("/assets/skillified-logo.webp");if(!response.ok)return null;const blob=await response.blob(),url=URL.createObjectURL(blob);
+ try{const response=await fetch("/assets/01ca87e1-d4a5-42e8-a016-9655020df959.png");if(!response.ok)return null;const blob=await response.blob(),url=URL.createObjectURL(blob);
   try{const img=new Image();img.src=url;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});const canvas=document.createElement("canvas");canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;canvas.getContext("2d").drawImage(img,0,0);return canvas.toDataURL("image/png");}
   finally{URL.revokeObjectURL(url);}
  }catch{return null;}
