@@ -1,4 +1,4 @@
-import { auth, updateLearnerProfile } from "./firebase.js";
+import { auth, updateLearnerProfile, loadLearnerData } from "./firebase.js";
 
 const LANGUAGES = ["English","Hinglish","Hindi","Marathi","Gujarati","Tamil","Telugu","Bengali","Other"];
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -8,7 +8,7 @@ function enhanceProfile() {
   const form = document.getElementById("profile-form");
   if (!form || form.dataset.extended === "true") return;
   form.dataset.extended = "true";
-  const profile = window.__skillifiedProfile || {};
+  const profile = await loadLearnerData(auth.currentUser.uid).catch(() => ({}));
   const visibility = form.querySelector('[name="visibility"]');
   if (visibility) visibility.value = profile.visibility || "Private";
   const fields = document.createElement("div");
@@ -47,7 +47,7 @@ function enhanceProfile() {
   }, true);
 }
 
-const observer = new MutationObserver(() => {
+const observer = new MutationObserver(() => { document.querySelectorAll(".brand-logo").forEach(img => { if (!img.src.endsWith("/assets/skillified-logo.svg")) img.src = "/assets/skillified-logo.svg"; });
   if (location.hash === "#profile") enhanceProfile();
 });
 observer.observe(document.getElementById("app") || document.body, {childList:true,subtree:true});
