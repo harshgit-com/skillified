@@ -39,6 +39,6 @@ export const DIGITAL_MARKETING_LANGUAGE_RESOURCES = {
  Marathi: {externalUrl:"https://yunova.in/skills/digital-marketing/marathi",title:"Digital Marketing in Marathi",channel:"YUNOVA",note:"Curated Marathi video lessons."},
  Gujarati: {externalUrl:"https://yunova.in/skills/digital-marketing/gujarati",title:"Digital Marketing in Gujarati",channel:"YUNOVA",note:"Curated Gujarati video lessons."},
  Tamil: {videoId:"8-ySmWaIH54",title:"Digital Marketing Full Course in Tamil",channel:"Simplified E-learning",startSeconds:[268,52000,23945]},
- Telugu: {videoId:"ZkScfJLBbQs",title:"Digital Marketing Full Course in Telugu",channel:"ODMT Telugu",startSeconds:[0,0,0]},
+ Telugu: {externalUrl:"https://yunova.in/skills/digital-marketing/telugu",title:"Digital Marketing in Telugu",channel:"YUNOVA",note:"Free curated Telugu YouTube lessons."},
  Bengali: {externalUrl:"https://yunova.in/skills/digital-marketing/bengali",title:"Digital Marketing in Bengali",channel:"YUNOVA",note:"Curated Bengali video lessons."}
 };
