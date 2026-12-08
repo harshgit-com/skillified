@@ -48,11 +48,11 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
   const res=await fetch("/api/learning",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action,skill:skill.name,topic,language,level:learner.qualification||"Beginner",qualification:learner.qualification||"",standard:learner.standard||"",currentStatus:learner.currentStatus||"",englishLevel:learner.englishLevel||"",goal:learner.goal||""})});
   const json=await res.json();if(!res.ok)throw new Error(json.error||"Could not create the test.");return json.result;
  };
- const language=learner.language==="Other"?(learner.otherLanguage||"English"):(learner.language||"English");
- const loadLessonVideo=async(index)=>{
+ let language=learner.language==="Other"?(learner.otherLanguage||"Other"):(learner.language||"English");
+ const loadLessonVideo=async(index,{force=false}={})=>{
   const card=root.querySelector('[data-guided-card="'+index+'"]');if(!card||card.dataset.sessionLocked==="true")return;
   const frame=card.querySelector("iframe[data-video-src]"),meta=card.querySelector(".coding-video-meta span");
-  if(!frame||frame.dataset.videoLoaded==="true"||frame.dataset.videoLoading==="true")return;
+  if(!frame||(!force&&frame.dataset.videoLoaded==="true")||frame.dataset.videoLoading==="true")return;
   frame.dataset.videoLoading="true";if(meta)meta.textContent="Finding a "+language+" lesson…";
   try{
    const token=await user.getIdToken(),topic=course.sessions[index][0];
@@ -61,14 +61,14 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
    frame.dataset.videoSrc=data.video.embedUrl;frame.src=data.video.embedUrl;frame.dataset.videoLoaded="true";
    if(meta)meta.textContent=data.video.title+" · "+data.video.channel;
    const link=card.querySelector(".coding-video-meta a");if(link){link.href=data.video.url;link.textContent="Open this lesson on YouTube ↗";}
-  }catch(error){if(meta)meta.textContent=error.message;frame.removeAttribute("src");}
+  }catch(error){if(meta)meta.textContent="Could not load a "+language+" lesson: "+error.message;frame.src="about:blank";frame.dataset.videoLoaded="false";}
   finally{frame.dataset.videoLoading="false";}
  };
  const progress=()=>{const n=passed.size;root.querySelector(".coding-progress-count").textContent=n+" / 8";root.querySelector(".coding-progress-fill").style.width=(n/8*100)+"%";root.querySelector(".coding-final-status").textContent=n===8?"Final assessment unlocked":"Final assessment locked";if(n===8)root.querySelector(".guided-final-button").disabled=false;};
  const activate=i=>{
   const card=root.querySelector('[data-guided-card="'+i+'"]');if(!card||card.dataset.sessionLocked==="true")return;
   root.querySelectorAll(".guided-card iframe[data-video-src]").forEach(frame=>{if(frame.closest(".guided-card")!==card){try{frame.contentWindow?.postMessage(JSON.stringify({event:"command",func:"pauseVideo",args:[]}),"https://www.youtube.com");}catch(error){}}});
-  const frame=card.querySelector('iframe[data-video-src]');if(frame){loadLessonVideo(i).then(()=>{if(frame.dataset.videoLoaded==="true")frame.src=frame.dataset.videoSrc+"?autoplay=1&mute=1";});}
+  const frame=card.querySelector('iframe[data-video-src]');if(frame){loadLessonVideo(i).then(()=>{if(frame.dataset.videoLoaded==="true")frame.src=frame.dataset.videoSrc+(frame.dataset.videoSrc.includes("?")?"&":"?")+"autoplay=1&mute=1";});}
  };
  const bindJumps=()=>root.querySelectorAll("[data-guided-jump]").forEach(a=>{if(a.dataset.bound)return;a.dataset.bound="1";a.addEventListener("click",()=>activate(Number(a.dataset.guidedJump)));});
  const bindTest=(form,questions,index,final)=>{
@@ -96,6 +96,28 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
   });
  };
  bindJumps();
+ const languageSelect=root.querySelector("[data-course-language]");
+ languageSelect?.addEventListener("change",async()=>{
+  const selected=languageSelect.value;
+  try{
+   await persist({language:selected});
+   language=selected==="Other"?(learner.otherLanguage||"Other"):selected;
+   const label=root.querySelector(".current-study-language");if(label)label.textContent=language;
+   languageSelect.disabled=true;
+   for(let i=0;i<course.sessions.length;i++){
+    const card=root.querySelector('[data-guided-card="'+i+'"]');
+    if(card&&card.dataset.sessionLocked!=="true")await loadLessonVideo(i,{force:true});
+   }
+   toast("Lesson videos updated for "+language+".");
+  }catch(error){toast("Could not save language preference: "+error.message);}
+  finally{languageSelect.disabled=false;}
+ });
+ if("IntersectionObserver" in window){
+  const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
+   if(entry.isIntersecting){const index=Number(entry.target.dataset.guidedCard);loadLessonVideo(index);observer.unobserve(entry.target);}
+  }),{rootMargin:"250px"});
+  root.querySelectorAll(".guided-card").forEach(card=>observer.observe(card));
+ }
  loadLessonVideo(0);
  root.querySelectorAll(".guided-notes-button").forEach(btn=>btn.addEventListener("click",async()=>{
   const i=Number(btn.dataset.session),card=btn.closest(".guided-card"),target=card.querySelector(".guided-notes-target");btn.disabled=true;btn.textContent="Creating notes…";
