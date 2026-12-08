@@ -1,4 +1,4 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { INITIAL_VIDEO_MAPPINGS, DIGITAL_MARKETING_LANGUAGE_RESOURCES } from "./course-video-library.js";\nimport { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, sendPasswordResetEmail, updateProfile, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, collection, addDoc, serverTimestamp, query, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
@@ -101,11 +101,22 @@ export async function setEnrollmentInactive(uid,skillId) {
 }
 
 export async function getApprovedCourseVideo(skillId,lessonId,language) {
-  const snap=await getDoc(doc(db,"courseVideos",String(skillId)+"_"+String(lessonId)));
-  if(!snap.exists())return null;
-  const entry=snap.data()?.languages?.[language];
-  if(!entry?.approved||!/^([A-Za-z0-9_-]{11})$/.test(entry.videoId||""))return null;
-  return {videoId:entry.videoId,title:entry.title||"Approved lesson video",channel:entry.channel||"",startSeconds:Number(entry.startSeconds)||0,language};
+  if(skillId==="digital-marketing") {
+    const resource=DIGITAL_MARKETING_LANGUAGE_RESOURCES[language];
+    if(resource) {
+      if(resource.externalUrl)return {...resource,language};
+      if(resource.videoId)return {...resource,startSeconds:Number(resource.startSeconds?.[Number(lessonId)]??0),language};
+    }
+  }
+  const local=INITIAL_VIDEO_MAPPINGS.find(item=>item.skillId===skillId&&String(item.lessonId)===String(lessonId)&&item.language===language);
+  if(local)return {...local.video,language};
+  try {
+    const snap=await getDoc(doc(db,"courseVideos",String(skillId)+"_"+String(lessonId)));
+    if(!snap.exists())return null;
+    const entry=snap.data()?.languages?.[language];
+    if(!entry?.approved||!/^([A-Za-z0-9_-]{11})$/.test(entry.videoId||""))return null;
+    return {videoId:entry.videoId,title:entry.title||"Approved lesson video",channel:entry.channel||"",startSeconds:Number(entry.startSeconds)||0,language};
+  } catch(error) { return null; }
 }
 export async function saveApprovedCourseVideo(skillId,lessonId,language,video) {
   const ref=doc(db,"courseVideos",String(skillId)+"_"+String(lessonId));
