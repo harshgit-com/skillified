@@ -17,7 +17,7 @@ function parseJsonObject(source, marker) {
     const ch = source[i];
     if (quoted) {
       if (escaped) escaped = false;
-      else if (ch === "\\\\") escaped = true;
+      else if (ch === "\\") escaped = true;
       else if (ch === '"') quoted = false;
       continue;
     }
@@ -34,7 +34,7 @@ function parseJson3(data) {
   if (!Array.isArray(data?.events)) return [];
   return data.events.flatMap(event => {
     if (!Array.isArray(event.segs)) return [];
-    const text = event.segs.map(part => part.utf8 || "").join("").replace(/\\s+/g," ").trim();
+    const text = event.segs.map(part => part.utf8 || "").join("").replace(/\s+/g," ").trim();
     return text && Number.isFinite(event.tStartMs) ? [{start:event.tStartMs/1000,text}] : [];
   }).sort((a,b)=>a.start-b.start);
 }
@@ -49,17 +49,17 @@ function timestampSeconds(value) {
 }
 
 function parseApprovedTranscript(source) {
-  const normalized = String(source || "").replace(/^\\uFEFF/,"").replace(/\\r/g,"");
-  const blocks = normalized.split(/\\n\\s*\\n/);
+  const normalized = String(source || "").replace(/^\uFEFF/,"").replace(/\r/g,"");
+  const blocks = normalized.split(/\n\s*\n/);
   const cues = [];
   for (const block of blocks) {
-    const lines = block.split("\\n").map(line=>line.trim()).filter(Boolean);
+    const lines = block.split("\n").map(line=>line.trim()).filter(Boolean);
     const timingIndex = lines.findIndex(line=>line.includes("-->"));
     if (timingIndex < 0) continue;
-    const match = lines[timingIndex].match(/((?:\\d{1,2}:)?\\d{2}:\\d{2}[.,]\\d{3})\\s*-->\\s*((?:\\d{1,2}:)?\\d{2}:\\d{2}[.,]\\d{3})/);
+    const match = lines[timingIndex].match(/((?:\d{1,2}:)?\d{2}:\d{2}[.,]\d{3})\s*-->\s*((?:\d{1,2}:)?\d{2}:\d{2}[.,]\d{3})/);
     if (!match) continue;
     const start = timestampSeconds(match[1]);
-    const text = lines.slice(timingIndex+1).join(" ").replace(/<[^>]*>/g,"").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;/gi,"'").replace(/\\s+/g," ").trim();
+    const text = lines.slice(timingIndex+1).join(" ").replace(/<[^>]*>/g,"").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;/gi,"'").replace(/\s+/g," ").trim();
     if (Number.isFinite(start) && text) cues.push({start,text});
   }
   return cues.sort((a,b)=>a.start-b.start);
@@ -139,8 +139,8 @@ export async function getVideoTranscript(videoId, sessions) {
     const end = session.end == null ? Infinity : Number(session.end);
     if (end <= start) throw new Error("The lesson timeline is invalid.");
     const lines = captions.filter(line => line.start >= start && line.start < end);
-    return lines.length ? "SESSION: "+String(session.title || "Lesson")+"\\n"+lines.map(line=>"["+clock(line.start)+"] "+line.text).join("\\n") : "";
+    return lines.length ? "SESSION: "+String(session.title || "Lesson")+"\n"+lines.map(line=>"["+clock(line.start)+"] "+line.text).join("\n") : "";
   }).filter(Boolean);
   if (!segments.length) throw new Error("No transcript text was found inside this session's video timeline. Check the approved transcript and lesson timestamps.");
-  return segments.join("\\n\\n").slice(0,50000);
+  return segments.join("\n\n").slice(0,50000);
 }
