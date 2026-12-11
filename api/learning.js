@@ -1,4 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { getVideoTranscript } from "./video-transcript.js";
 
 const PROJECT_ID = "skillified-b5a07";
 const JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
@@ -18,7 +19,7 @@ function safeText(value, max=180) {
   return typeof value === "string" ? value.trim().slice(0,max) : "";
 }
 
-function buildPrompt(body) {
+function buildPrompt(body, videoTranscript="") {
   const skill = safeText(body.skill,80);
   const topic = safeText(body.topic,140);
   const requestedLanguage = safeText(body.language,40);
@@ -41,8 +42,8 @@ function buildPrompt(body) {
     const finalAssessment = body.action === "finalQuiz";
     const count = finalAssessment ? 20 : 8;
     return {
-      system: "You are a careful assessment designer for Skillified. Write original questions that assess understanding, not trivia. Return only valid JSON.",
-      prompt: "Create " + count + " original multiple-choice " + (finalAssessment ? "comprehensive final assessment" : "practice") + " questions for \"" + skill + "\" covering \"" + topic + "\". " + context + " " + (finalAssessment ? "Cover the complete beginner Python course: setup, first program, variables, strings, numbers, type conversion, comparisons, conditions, for loops, while loops, functions and arguments. Balance questions across all topics and include code-reading questions." : "Vary difficulty: 3 easy, 3 medium, 2 challenging.") + " Each question must have exactly 4 options, one correctIndex from 0 to 3, a concise explanation, and difficulty. Return JSON as {title, questions:[{question,options,correctIndex,explanation,difficulty}]}."
+      system: "You are Skillified's video-grounded assessment designer. The supplied timestamped captions are the ONLY source of truth. Never invent questions from outside knowledge. Return only valid JSON.",
+      prompt: "Create " + count + " original multiple-choice " + (finalAssessment ? "comprehensive final assessment" : "practice") + " questions for \"" + skill + "\". " + context + " " + (finalAssessment ? "Cover the complete course proportionally across the supplied session transcripts." : "Cover only this session's supplied video segment; do not test concepts from other sessions.") + " Every question must be answerable from the captions and include videoTimestamp in mm:ss format, exactly 4 options, one correctIndex from 0 to 3, a concise transcript-grounded explanation, and difficulty. " + (finalAssessment ? "" : "Vary difficulty: 3 easy, 3 medium, 2 challenging. ") + "Return JSON as {title, questions:[{question,options,correctIndex,explanation,difficulty,videoTimestamp}]}\\n\\nTIMESTAMPED VIDEO CAPTIONS:\\n" + videoTranscript
     };
   }
   if (body.action === "course") {
@@ -81,7 +82,13 @@ export default async function handler(req, res) {
     body = typeof req.body === "object" && req.body ? req.body : JSON.parse(req.body || "{}");
   } catch { return send(res,400,{error:"Invalid request body."}); }
   try {
-    const {system,prompt}=buildPrompt(body);
+    const transcriptSessions = body.action === "quiz"
+      ? [{title:body.sessionTitle,start:body.videoStart,end:body.videoEnd}]
+      : body.sessions;
+    const videoTranscript = body.action === "quiz" || body.action === "finalQuiz"
+      ? await getVideoTranscript(body.videoId, transcriptSessions)
+      : "";
+    const {system,prompt}=buildPrompt(body,videoTranscript);
     const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{
       method:"POST",
       headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GEMINI_API_KEY},
@@ -103,6 +110,9 @@ export default async function handler(req, res) {
     catch {
       const cleaned=raw.replace(/^\`\`\`(?:json)?\s*/i,"").replace(/\s*\`\`\`$/,"");
       result=JSON.parse(cleaned);
+    }
+    if ((body.action === "quiz" || body.action === "finalQuiz") && (!Array.isArray(result?.questions) || result.questions.length !== (body.action === "finalQuiz" ? 20 : 8))) {
+      return send(res,502,{error:"The video-based test could not be validated. Please try again."});
     }
     return send(res,200,{result});
   } catch(error) {
