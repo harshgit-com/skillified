@@ -41,6 +41,7 @@ export function guidedCoursePage(skill,profile={}){
 }
 export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,toast}){
  const root=document.querySelector(".guided-course");if(!root)return;
+ const studyLanguage=["English","Hinglish"].includes(profile.language)?profile.language:"English";
  const course=COURSES[skill.id];let learner={...profile},passed=new Set(learner.guidedCoursePassedSessions?.[skill.id]||[]);
  const persist=async data=>{await saveProfile(data);learner={...learner,...data};};
  const request=async(action,topic,sessionIndex=null)=>{
