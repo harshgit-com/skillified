@@ -19,6 +19,29 @@ function safeText(value, max=180) {
   return typeof value === "string" ? value.trim().slice(0,max) : "";
 }
 
+async function translateTimestampedTranscript(transcript, apiKey) {
+  const timestampPattern = /\[\d{2}:\d{2}\]/g;
+  const originalTimestamps = transcript.match(timestampPattern) || [];
+  if (!originalTimestamps.length) throw new Error("The lesson transcript has no usable timestamps.");
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+    method:"POST",
+    headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
+    body:JSON.stringify({
+      systemInstruction:{parts:[{text:"You are a precise subtitle translator. Translate the supplied timestamped transcript into clear English. Preserve every timestamp marker exactly, in the same order and exactly once. Do not summarize, omit, add, explain, or rearrange content. Return only the translated transcript."}]},
+      contents:[{role:"user",parts:[{text:transcript}]}],
+      generationConfig:{temperature:0,responseMimeType:"text/plain",maxOutputTokens:12000}
+    })
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data?.error?.message || "The lesson transcript could not be translated into English.");
+  const translated = data?.candidates?.[0]?.content?.parts?.map(part=>part.text||"").join("").trim() || "";
+  const translatedTimestamps = translated.match(timestampPattern) || [];
+  if (!translated || JSON.stringify(translatedTimestamps)!==JSON.stringify(originalTimestamps)) {
+    throw new Error("The English translation did not preserve the lesson timestamps. Please retry; no test was generated.");
+  }
+  return translated;
+}
+
 function buildPrompt(body, videoTranscript="") {
   const skill = safeText(body.skill,80);
   const topic = safeText(body.topic,140);
@@ -85,10 +108,17 @@ export default async function handler(req, res) {
     const transcriptSessions = body.action === "quiz"
       ? [{title:body.sessionTitle,start:body.videoStart,end:body.videoEnd}]
       : body.sessions;
-    const videoTranscript = body.action === "quiz" || body.action === "finalQuiz"
-      ? await getVideoTranscript(body.videoId, transcriptSessions)
-      : "";
-    const {system,prompt}=buildPrompt(body,videoTranscript);
+    let videoTranscript = "";
+    if (body.action === "quiz" || body.action === "finalQuiz") {
+      const source = await getVideoTranscript(body.videoId, transcriptSessions);
+      // Translate caption text only after extracting the requested timeline segment.
+      // Timestamp markers are checked before the assessment model receives the text.
+      videoTranscript = await translateTimestampedTranscript(source.text, process.env.GEMINI_API_KEY);
+    }
+    const assessmentBody = body.action === "quiz" || body.action === "finalQuiz"
+      ? {...body,language:"English"}
+      : body;
+    const {system,prompt}=buildPrompt(assessmentBody,videoTranscript);
     const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{
       method:"POST",
       headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GEMINI_API_KEY},
