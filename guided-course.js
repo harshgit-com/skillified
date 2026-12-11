@@ -41,9 +41,10 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
  const root=document.querySelector(".guided-course");if(!root)return;
  const course=COURSES[skill.id];let learner={...profile},passed=new Set(learner.guidedCoursePassedSessions?.[skill.id]||[]);
  const persist=async data=>{await saveProfile(data);learner={...learner,...data};};
- const request=async(action,topic)=>{
+ const request=async(action,topic,sessionIndex=null)=>{
   const token=await user.getIdToken();
-  const res=await fetch("/api/learning",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action,skill:skill.name,topic,language:"English",level:learner.qualification||"Beginner",qualification:learner.qualification||"",standard:learner.standard||"",currentStatus:learner.currentStatus||"",englishLevel:learner.englishLevel||"",goal:learner.goal||""})});
+  const timeline=action==="quiz"&&Number.isInteger(sessionIndex)?{videoId:course.video,videoStart:course.sessions[sessionIndex][1],videoEnd:course.sessions[sessionIndex+1]?.[1]??null,sessionTitle:course.sessions[sessionIndex][0]}:action==="finalQuiz"?{videoId:course.video,sessions:course.sessions.map(([title,start],i)=>({title,start,end:course.sessions[i+1]?.[1]??null}))}:{};
+  const res=await fetch("/api/learning",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action,skill:skill.name,topic,language:"English",level:learner.qualification||"Beginner",qualification:learner.qualification||"",standard:learner.standard||"",currentStatus:learner.currentStatus||"",englishLevel:learner.englishLevel||"",goal:learner.goal||"",...timeline})});
   const json=await res.json();if(!res.ok)throw new Error(json.error||"Could not create the test.");return json.result;
  };
  const progress=()=>{const n=passed.size;root.querySelector(".coding-progress-count").textContent=n+" / 8";root.querySelector(".coding-progress-fill").style.width=(n/8*100)+"%";root.querySelector(".coding-final-status").textContent=n===8?"Final assessment unlocked":"Final assessment locked";if(n===8)root.querySelector(".guided-final-button").disabled=false;};
@@ -96,7 +97,7 @@ export function bindGuidedCourse({user,skill,profile={},saveProfile,saveAttempt,
  });
  root.querySelectorAll(".guided-quiz-button").forEach(btn=>btn.addEventListener("click",async()=>{
   const i=Number(btn.dataset.session),target=btn.closest(".guided-card").querySelector(".guided-quiz-target");btn.disabled=true;btn.textContent="Preparing test…";
-  try{const data=await request("quiz",course.sessions[i][0]);target.innerHTML=quizMarkup(data,course.sessions[i][0]+" practice test",8);bindTest(target.querySelector(".guided-quiz"),data.questions,i,false);}
+  try{const data=await request("quiz",course.sessions[i][0],i);target.innerHTML=quizMarkup(data,course.sessions[i][0]+" practice test",8);bindTest(target.querySelector(".guided-quiz"),data.questions,i,false);}
   catch(err){target.innerHTML='<p class="error-text">'+esc(err.message)+'</p>';}
   finally{btn.disabled=false;btn.textContent="Practice test";}
  }));
