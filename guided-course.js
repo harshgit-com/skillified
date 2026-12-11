@@ -17,7 +17,7 @@ function quizMarkup(data,title,total){
  const qs=Array.isArray(data?.questions)?data.questions:[];
  if(!qs.length)return '<p class="error-text">No questions were returned. Please try again.</p>';
  return '<form class="study-notes guided-quiz"><h3>'+esc(data.title||title)+'</h3><p class="muted small">'+total+' questions · Pass mark 70% · Choose one answer for each question.</p>'+
- qs.map((q,i)=>'<div class="quiz-generated-question"><b>'+(i+1)+'. '+esc(q.question)+'</b>'+q.options.map((o,j)=>'<label class="quiz-option"><input type="radio" name="q-'+i+'" value="'+j+'" required>'+esc(o)+'</label>').join("")+'</div>').join("")+
+ qs.map((q,i)=>'<div class="quiz-generated-question"><b>'+(i+1)+'. '+esc(q.question)+'</b>'+(q.videoTimestamp?'<p class="muted small">Video reference · '+esc(q.videoTimestamp)+'</p>':'')+q.options.map((o,j)=>'<label class="quiz-option"><input type="radio" name="q-'+i+'" value="'+j+'" required>'+esc(o)+'</label>').join("")+'</div>').join("")+
  '<button class="btn btn-primary mt" type="submit">Submit test</button><div class="guided-result"></div></form>';
 }
 export function guidedCoursePage(skill,profile={}){
