@@ -1,3 +1,7 @@
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
 const clock = seconds => {
   const n = Math.max(0, Math.floor(Number(seconds) || 0));
   return String(Math.floor(n / 60)).padStart(2,"0") + ":" + String(n % 60).padStart(2,"0");
@@ -13,7 +17,7 @@ function parseJsonObject(source, marker) {
     const ch = source[i];
     if (quoted) {
       if (escaped) escaped = false;
-      else if (ch === "\\") escaped = true;
+      else if (ch === "\\\\") escaped = true;
       else if (ch === '"') quoted = false;
       continue;
     }
@@ -30,9 +34,49 @@ function parseJson3(data) {
   if (!Array.isArray(data?.events)) return [];
   return data.events.flatMap(event => {
     if (!Array.isArray(event.segs)) return [];
-    const text = event.segs.map(part => part.utf8 || "").join("").replace(/\s+/g," ").trim();
+    const text = event.segs.map(part => part.utf8 || "").join("").replace(/\\s+/g," ").trim();
     return text && Number.isFinite(event.tStartMs) ? [{start:event.tStartMs/1000,text}] : [];
   }).sort((a,b)=>a.start-b.start);
+}
+
+function timestampSeconds(value) {
+  const parts = value.trim().replace(",",".").split(":");
+  if (parts.length !== 2 && parts.length !== 3) return NaN;
+  const seconds = Number(parts.pop());
+  const minutes = Number(parts.pop());
+  const hours = parts.length ? Number(parts.pop()) : 0;
+  return hours * 3600 + minutes * 60 + seconds;
+}
+
+function parseApprovedTranscript(source) {
+  const normalized = String(source || "").replace(/^\\uFEFF/,"").replace(/\\r/g,"");
+  const blocks = normalized.split(/\\n\\s*\\n/);
+  const cues = [];
+  for (const block of blocks) {
+    const lines = block.split("\\n").map(line=>line.trim()).filter(Boolean);
+    const timingIndex = lines.findIndex(line=>line.includes("-->"));
+    if (timingIndex < 0) continue;
+    const match = lines[timingIndex].match(/((?:\\d{1,2}:)?\\d{2}:\\d{2}[.,]\\d{3})\\s*-->\\s*((?:\\d{1,2}:)?\\d{2}:\\d{2}[.,]\\d{3})/);
+    if (!match) continue;
+    const start = timestampSeconds(match[1]);
+    const text = lines.slice(timingIndex+1).join(" ").replace(/<[^>]*>/g,"").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;/gi,"'").replace(/\\s+/g," ").trim();
+    if (Number.isFinite(start) && text) cues.push({start,text});
+  }
+  return cues.sort((a,b)=>a.start-b.start);
+}
+
+async function loadApprovedTranscript(videoId) {
+  const directory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public/transcripts");
+  for (const extension of ["vtt","srt"]) {
+    try {
+      const source = await readFile(path.join(directory, videoId + "." + extension), "utf8");
+      const cues = parseApprovedTranscript(source);
+      if (cues.length) return cues;
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
+  return [];
 }
 
 async function fetchCaptionTrack(track) {
@@ -66,8 +110,12 @@ async function discoverCaptionTracks(videoId) {
 
 export async function getVideoTranscript(videoId, sessions) {
   if (!/^[A-Za-z0-9_-]{11}$/.test(String(videoId || ""))) throw new Error("The selected lesson video ID is invalid.");
-  let captions = [];
-  try { captions = await discoverCaptionTracks(videoId); } catch {}
+  // A reviewed, repository-managed transcript is authoritative and avoids YouTube's
+  // server-side caption restrictions. File names are tied to the exact YouTube video ID.
+  let captions = await loadApprovedTranscript(videoId);
+  if (!captions.length) {
+    try { captions = await discoverCaptionTracks(videoId); } catch {}
+  }
   // Fallback for videos that expose timed-text but omit the player caption-track list.
   if (!captions.length) {
     const urls = [
@@ -84,15 +132,15 @@ export async function getVideoTranscript(videoId, sessions) {
       } catch {}
     }
   }
-  if (!captions.length) throw new Error("Skillified could not retrieve English captions for this video. The video may have captions that YouTube does not expose to the server, or captions may be disabled. Choose a caption-enabled lesson or add an approved transcript.");
+  if (!captions.length) throw new Error("Captions are not available to Skillified for this lesson. An approved transcript has not been added yet. Please try again after the course team adds the matching .vtt or .srt transcript.");
   if (!Array.isArray(sessions) || !sessions.length || sessions.length > 20) throw new Error("The course timeline is missing. Refresh the course and try again.");
   const segments = sessions.map(session => {
     const start = Math.max(0, Number(session.start) || 0);
     const end = session.end == null ? Infinity : Number(session.end);
     if (end <= start) throw new Error("The lesson timeline is invalid.");
     const lines = captions.filter(line => line.start >= start && line.start < end);
-    return lines.length ? "SESSION: "+String(session.title || "Lesson")+"\n"+lines.map(line=>"["+clock(line.start)+"] "+line.text).join("\n") : "";
+    return lines.length ? "SESSION: "+String(session.title || "Lesson")+"\\n"+lines.map(line=>"["+clock(line.start)+"] "+line.text).join("\\n") : "";
   }).filter(Boolean);
-  if (!segments.length) throw new Error("No English captions were found inside this session's video timeline.");
-  return segments.join("\n\n").slice(0,50000);
+  if (!segments.length) throw new Error("No transcript text was found inside this session's video timeline. Check the approved transcript and lesson timestamps.");
+  return segments.join("\\n\\n").slice(0,50000);
 }
